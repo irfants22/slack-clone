@@ -70,4 +70,19 @@ export class AuthController {
 
     return { data: { accessToken: result.accessToken } };
   }
+
+  @UseGuards(JwtRefreshGuard)
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<ApiResponse<boolean>> {
+    const user = req.user as any;
+    const result = await this.authService.logout(user.sessionId);
+
+    res.clearCookie('refreshToken');
+
+    return { data: result };
+  }
 }

@@ -117,6 +117,23 @@ export class AuthService {
     return tokens;
   }
 
+  async logout(sessionId: string): Promise<boolean> {
+    const session = await this.prismaService.userSession.findUnique({
+      where: { id: sessionId },
+    });
+
+    if (!session || session.revokedAt || new Date() > session.expiresAt) {
+      throw new ForbiddenException('The session has expired');
+    }
+
+    await this.prismaService.userSession.update({
+      where: { id: sessionId },
+      data: { revokedAt: new Date() },
+    });
+
+    return true;
+  }
+
   private async getTokens(
     userId: string,
     email: string,
@@ -128,7 +145,7 @@ export class AuthService {
         { sub: userId, email, name },
         {
           secret: process.env.JWT_ACCESS_SECRET_KEY || 'ACCESS_SECRET_KEY',
-          expiresIn: '15m',
+          expiresIn: '30m',
         },
       ),
       this.jwtService.signAsync(

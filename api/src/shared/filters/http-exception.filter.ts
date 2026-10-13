@@ -6,7 +6,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { Response } from 'express';
-import { ApiResponse } from '../interfaces/api-response.interface';
+import { ApiResponseDto } from '../dtos/api-response.dto';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -28,7 +28,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       }
     }
 
-    const responseError: ApiResponse = { errors };
+    const responseError: ApiResponseDto = { errors };
 
     response.status(status).json(responseError);
   }

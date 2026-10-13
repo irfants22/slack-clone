@@ -6,6 +6,7 @@ export class IndexService {
     return {
       status: 'OK',
       message: 'Welcome to Slack-Clone API!',
+      Documentation: 'http://localhost:4000/docs',
     };
   }
 }

@@ -142,7 +142,7 @@ export class AuthService {
   ): Promise<Tokens> {
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(
-        { sub: userId, email, name },
+        { sub: userId, email, name, sessionId },
         {
           secret: process.env.JWT_ACCESS_SECRET_KEY || 'ACCESS_SECRET_KEY',
           expiresIn: '30m',

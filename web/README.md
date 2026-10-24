@@ -34,3 +34,28 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Tech Stack
+
+- Next.js 16 — App Router and API Route Handlers
+- React 19 — User interface
+- TypeScript — Type safety
+- Tailwind CSS 4 — Styling
+- shadcn/ui — Reusable UI components
+- Axios — HTTP client
+- React Hook Form + Zod — Form handling and validation
+- jose — Server-side JWT verification
+
+## UI Pages & Routes
+
+The following pages can be accessed through the browser after starting the frontend application.
+
+**Base URL:** `http://localhost:3000`
+
+| Page             | Route           | URL                                                                      | Description                                      |
+| ---------------- | --------------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
+| Home             | `/`             | [http://localhost:3000/](http://localhost:3000/)                         | Application entry page                           |
+| Login            | `/login`        | [http://localhost:3000/login](http://localhost:3000/login)               | User login form                                  |
+| Register         | `/register`     | [http://localhost:3000/register](http://localhost:3000/register)         | User registration form                           |
+| Dashboard        | `/dashboard`    | [http://localhost:3000/dashboard](http://localhost:3000/dashboard)       | Protected dashboard page                         |
+| Session Recovery | `/auth/restore` | [http://localhost:3000/auth/restore](http://localhost:3000/auth/restore) | Restores the session using a valid refresh token |

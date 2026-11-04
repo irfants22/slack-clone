@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 
     const secure = process.env.NODE_ENV === "production";
 
-    nextResponse.cookies.set("access_token", accessToken, {
+    nextResponse.cookies.set("accessToken", accessToken, {
       httpOnly: true,
       secure,
       sameSite: "lax",

@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       message: "Logged out successfully",
     });
 
-    nextResponse.cookies.delete("access_token");
+    nextResponse.cookies.delete("accessToken");
     nextResponse.cookies.delete("refreshToken");
 
     return nextResponse;

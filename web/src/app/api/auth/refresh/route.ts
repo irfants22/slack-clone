@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
       message: "Token refreshed successfully",
     });
 
-    nextResponse.cookies.set("access_token", tokens.accessToken, accessCookieOptions);
+    nextResponse.cookies.set("accessToken", tokens.accessToken, accessCookieOptions);
 
     nextResponse.cookies.set("refreshToken", tokens.refreshToken, refreshCookieOptions);
 

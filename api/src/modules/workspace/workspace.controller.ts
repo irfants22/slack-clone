@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
   Req,
   UseGuards,
@@ -56,6 +57,26 @@ export class WorkspaceController {
   ): Promise<ApiResponseDto<WorkspaceDto[]>> {
     const user = req.user as any;
     const result = await this.workspaceService.getWorkspaces(user.userId);
+    return { data: result };
+  }
+
+  @ApiOperation({ summary: 'Get Workspace Detail' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: WorkspaceDto,
+  })
+  @UseGuards(JwtAccessGuard)
+  @Get('/:workspaceId')
+  @HttpCode(HttpStatus.OK)
+  async getWorkspace(
+    @Req() req: Request,
+    @Param('workspaceId') workspaceId: string,
+  ): Promise<ApiResponseDto<WorkspaceDto>> {
+    const user = req.user as any;
+    const result = await this.workspaceService.getWorkspace(
+      user.userId,
+      workspaceId,
+    );
     return { data: result };
   }
 }

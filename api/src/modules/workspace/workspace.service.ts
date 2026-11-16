@@ -63,10 +63,45 @@ export class WorkspaceService {
 
   async getWorkspaces(userId: string): Promise<WorkspaceDto[]> {
     const workspaces = await this.prismaService.workspace.findMany({
-      where: { ownerId: userId },
+      where: { members: { some: { userId } } },
     });
 
     return WorkspaceMapper.toWorkspaceListResponse(workspaces);
+  }
+
+  async getWorkspace(
+    userId: string,
+    workspaceId: string,
+  ): Promise<WorkspaceDto> {
+    const workspace = await this.prismaService.workspace.findFirst({
+      where: { id: workspaceId, members: { some: { userId } } },
+      include: {
+        _count: {
+          select: {
+            members: true,
+            conversations: {
+              where: {
+                type: 'channel',
+                OR: [
+                  { isPrivate: false },
+                  { members: { some: { member: { userId } } } },
+                ],
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!workspace) {
+      throw new NotFoundException('Workspace not found');
+    }
+
+    return WorkspaceMapper.toWorkspaceDetailResponse(
+      workspace,
+      workspace._count.members,
+      workspace._count.conversations,
+    );
   }
 
   private formatNameToUsername(name: string): string {

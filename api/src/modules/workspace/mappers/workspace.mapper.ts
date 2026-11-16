@@ -45,4 +45,22 @@ export class WorkspaceMapper {
     });
     return workspaceList;
   }
+
+  public static toWorkspaceDetailResponse(
+    workspace: Workspace,
+    totalMembers: number,
+    totalConversations: number,
+  ): WorkspaceDto {
+    return {
+      id: workspace.id,
+      name: workspace.name,
+      ownerId: workspace.ownerId,
+      createdAt: workspace.createdAt,
+      updatedAt: workspace.updatedAt,
+      _count: {
+        members: totalMembers,
+        conversations: totalConversations,
+      },
+    };
+  }
 }

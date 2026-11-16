@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -102,5 +103,22 @@ export class WorkspaceController {
       dto,
     );
     return { data: result };
+  }
+
+  @ApiOperation({ summary: 'Delete Workspace' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: 'string',
+  })
+  @UseGuards(JwtAccessGuard)
+  @Delete('/:workspaceId')
+  @HttpCode(HttpStatus.OK)
+  async deleteWorkspace(
+    @Req() req: Request,
+    @Param('workspaceId') workspaceId: string,
+  ): Promise<ApiResponseDto<string>> {
+    const user = req.user as any;
+    await this.workspaceService.deleteWorkspace(user.userId, workspaceId);
+    return { data: 'OK' };
   }
 }

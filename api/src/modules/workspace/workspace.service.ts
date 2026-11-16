@@ -136,6 +136,27 @@ export class WorkspaceService {
     return WorkspaceMapper.toWorkspaceResponse(workspace);
   }
 
+  async deleteWorkspace(userId: string, workspaceId: string): Promise<void> {
+    const membership = await this.prismaService.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId } },
+    });
+
+    if (!membership) {
+      throw new NotFoundException('Workspace not found');
+    }
+
+    if (membership.role !== 'owner') {
+      throw new ForbiddenException('Only the owner can delete the workspace');
+    }
+
+    return await this.prismaService.$transaction(async (trx) => {
+      await trx.conversation.deleteMany({
+        where: { workspaceId: workspaceId },
+      });
+      await trx.workspace.delete({ where: { id: workspaceId } });
+    });
+  }
+
   private formatNameToUsername(name: string): string {
     const slug = name
       .toLowerCase()

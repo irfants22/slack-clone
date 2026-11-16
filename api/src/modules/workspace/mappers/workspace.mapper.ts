@@ -63,4 +63,14 @@ export class WorkspaceMapper {
       },
     };
   }
+
+  public static toWorkspaceResponse(workspace: Workspace): WorkspaceDto {
+    return {
+      id: workspace.id,
+      name: workspace.name,
+      ownerId: workspace.ownerId,
+      createdAt: workspace.createdAt,
+      updatedAt: workspace.updatedAt,
+    };
+  }
 }

@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -18,6 +19,7 @@ import { CreateWorkspaceResponseDto } from './dtos/create-workspace-response.dto
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiSuccessResponse } from 'src/shared/decorators/api-success-response.decorator';
 import { WorkspaceDto } from './dtos/workspace.dto';
+import { UpdateWorkspaceRequestDto } from './dtos/update-workspace-request.dto';
 
 @ApiTags('Workspace')
 @Controller('api/workspaces')
@@ -76,6 +78,28 @@ export class WorkspaceController {
     const result = await this.workspaceService.getWorkspace(
       user.userId,
       workspaceId,
+    );
+    return { data: result };
+  }
+
+  @ApiOperation({ summary: 'Update Workspace Name' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: WorkspaceDto,
+  })
+  @UseGuards(JwtAccessGuard)
+  @Patch('/:workspaceId')
+  @HttpCode(HttpStatus.OK)
+  async updateWorkspaceName(
+    @Req() req: Request,
+    @Param('workspaceId') workspaceId: string,
+    @Body() dto: UpdateWorkspaceRequestDto,
+  ): Promise<ApiResponseDto<WorkspaceDto>> {
+    const user = req.user as any;
+    const result = await this.workspaceService.updateWorkspaceName(
+      user.userId,
+      workspaceId,
+      dto,
     );
     return { data: result };
   }

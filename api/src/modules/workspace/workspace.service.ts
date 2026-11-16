@@ -1,9 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
 import { CreateWorkspaceRequestDto } from './dtos/create-workspace-request.dto';
 import { CreateWorkspaceResponseDto } from './dtos/create-workspace-response.dto';
 import { WorkspaceMapper } from './mappers/workspace.mapper';
 import { WorkspaceDto } from './dtos/workspace.dto';
+import { UpdateWorkspaceRequestDto } from './dtos/update-workspace-request.dto';
 
 @Injectable()
 export class WorkspaceService {
@@ -102,6 +107,33 @@ export class WorkspaceService {
       workspace._count.members,
       workspace._count.conversations,
     );
+  }
+
+  async updateWorkspaceName(
+    userId: string,
+    workspaceId: string,
+    dto: UpdateWorkspaceRequestDto,
+  ): Promise<WorkspaceDto> {
+    const membership = await this.prismaService.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId } },
+    });
+
+    if (!membership) {
+      throw new NotFoundException('Workspace not found');
+    }
+
+    if (membership.role !== 'owner' && membership.role !== 'admin') {
+      throw new ForbiddenException(
+        'Only an owner or admin can modify the workspace',
+      );
+    }
+
+    const workspace = await this.prismaService.workspace.update({
+      data: { name: dto.name },
+      where: { id: workspaceId },
+    });
+
+    return WorkspaceMapper.toWorkspaceResponse(workspace);
   }
 
   private formatNameToUsername(name: string): string {

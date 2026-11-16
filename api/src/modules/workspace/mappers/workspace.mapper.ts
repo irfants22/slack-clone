@@ -4,9 +4,10 @@ import {
   WorkspaceMember,
 } from 'src/generated/prisma/client';
 import { CreateWorkspaceResponseDto } from '../dtos/create-workspace-response.dto';
+import { WorkspaceDto } from '../dtos/workspace.dto';
 
 export class WorkspaceMapper {
-  public static toWorkspaceResponse(
+  public static toCreateWorkspaceResponse(
     workspace: Workspace,
     member: WorkspaceMember,
     channel: Conversation,
@@ -29,5 +30,19 @@ export class WorkspaceMapper {
         type: channel.type,
       },
     };
+  }
+
+  public static toWorkspaceListResponse(
+    workspaces: Workspace[],
+  ): WorkspaceDto[] {
+    const workspaceList = workspaces.map((workspace): WorkspaceDto => {
+      return {
+        id: workspace.id,
+        name: workspace.name,
+        ownerId: workspace.ownerId,
+        createdAt: workspace.createdAt,
+      };
+    });
+    return workspaceList;
   }
 }

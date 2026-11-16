@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -15,6 +16,7 @@ import { ApiResponseDto } from 'src/shared/dtos/api-response.dto';
 import { CreateWorkspaceResponseDto } from './dtos/create-workspace-response.dto';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiSuccessResponse } from 'src/shared/decorators/api-success-response.decorator';
+import { WorkspaceDto } from './dtos/workspace.dto';
 
 @ApiTags('Workspace')
 @Controller('api/workspaces')
@@ -38,6 +40,22 @@ export class WorkspaceController {
       user.userId,
       dto,
     );
+    return { data: result };
+  }
+
+  @ApiOperation({ summary: 'Get User Workspaces' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: WorkspaceDto,
+  })
+  @UseGuards(JwtAccessGuard)
+  @Get()
+  @HttpCode(HttpStatus.OK)
+  async getWorkspaces(
+    @Req() req: Request,
+  ): Promise<ApiResponseDto<WorkspaceDto[]>> {
+    const user = req.user as any;
+    const result = await this.workspaceService.getWorkspaces(user.userId);
     return { data: result };
   }
 }

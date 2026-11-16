@@ -3,6 +3,7 @@ import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
 import { CreateWorkspaceRequestDto } from './dtos/create-workspace-request.dto';
 import { CreateWorkspaceResponseDto } from './dtos/create-workspace-response.dto';
 import { WorkspaceMapper } from './mappers/workspace.mapper';
+import { WorkspaceDto } from './dtos/workspace.dto';
 
 @Injectable()
 export class WorkspaceService {
@@ -52,8 +53,20 @@ export class WorkspaceService {
         },
       });
 
-      return WorkspaceMapper.toWorkspaceResponse(workspace, member, channel);
+      return WorkspaceMapper.toCreateWorkspaceResponse(
+        workspace,
+        member,
+        channel,
+      );
     });
+  }
+
+  async getWorkspaces(userId: string): Promise<WorkspaceDto[]> {
+    const workspaces = await this.prismaService.workspace.findMany({
+      where: { ownerId: userId },
+    });
+
+    return WorkspaceMapper.toWorkspaceListResponse(workspaces);
   }
 
   private formatNameToUsername(name: string): string {

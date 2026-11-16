@@ -20,23 +20,21 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  async register(
-    registerDto: RegisterRequestDto,
-  ): Promise<RegisterResponseDto> {
+  async register(dto: RegisterRequestDto): Promise<RegisterResponseDto> {
     const existingUser = await this.prismaService.user.count({
-      where: { email: registerDto.email },
+      where: { email: dto.email },
     });
 
     if (existingUser !== 0) {
       throw new ConflictException('User already exist');
     }
 
-    const hashPassword = await bcrypt.hash(registerDto.password, 10);
+    const hashPassword = await bcrypt.hash(dto.password, 10);
 
     const user = await this.prismaService.user.create({
       data: {
-        name: registerDto.name,
-        email: registerDto.email,
+        name: dto.name,
+        email: dto.email,
         passwordHash: hashPassword,
       },
     });
@@ -44,8 +42,8 @@ export class AuthService {
     return AuthMapper.toRegisterResponse(user);
   }
 
-  async login(loginDto: LoginRequestDto): Promise<LoginResponseDto> {
-    const { email, password } = loginDto;
+  async login(dto: LoginRequestDto): Promise<LoginResponseDto> {
+    const { email, password } = dto;
 
     const user = await this.prismaService.user.findUnique({
       where: { email },

@@ -39,9 +39,9 @@ export class AuthController {
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   async register(
-    @Body() registerDto: RegisterRequestDto,
+    @Body() dto: RegisterRequestDto,
   ): Promise<ApiResponseDto<RegisterResponseDto>> {
-    const result = await this.authService.register(registerDto);
+    const result = await this.authService.register(dto);
     return { data: result };
   }
 
@@ -54,10 +54,10 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
-    @Body() loginDto: LoginRequestDto,
+    @Body() dto: LoginRequestDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ApiResponseDto<LoginResponseDto>> {
-    const result = await this.authService.login(loginDto);
+    const result = await this.authService.login(dto);
 
     res.cookie('refreshToken', result.tokens.refreshToken, {
       httpOnly: true,

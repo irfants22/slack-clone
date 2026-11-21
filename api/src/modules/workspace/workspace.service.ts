@@ -9,6 +9,7 @@ import { CreateWorkspaceResponseDto } from './dtos/create-workspace-response.dto
 import { WorkspaceMapper } from './mappers/workspace.mapper';
 import { WorkspaceDto } from './dtos/workspace.dto';
 import { UpdateWorkspaceRequestDto } from './dtos/update-workspace-request.dto';
+import { formatNameToUsername } from 'src/shared/utils/username.util';
 
 @Injectable()
 export class WorkspaceService {
@@ -35,7 +36,7 @@ export class WorkspaceService {
         data: {
           workspaceId: workspace.id,
           userId: userId,
-          username: this.formatNameToUsername(user.name),
+          username: formatNameToUsername(user.name),
           role: 'owner',
         },
       });
@@ -155,17 +156,5 @@ export class WorkspaceService {
       });
       await trx.workspace.delete({ where: { id: workspaceId } });
     });
-  }
-
-  private formatNameToUsername(name: string): string {
-    const slug = name
-      .toLowerCase()
-      .trim()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z\s]/g, '')
-      .trim()
-      .replace(/\s+/g, '-');
-    return slug ? `user-${slug}` : 'user';
   }
 }

@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -16,24 +15,9 @@ export class WorkspaceMemberService {
   constructor(private prismaService: PrismaService) {}
 
   async createWorkspaceMember(
-    requesterId: string,
     workspaceId: string,
     dto: CreateWorkspaceMemberRequestDto,
   ): Promise<WorkspaceMemberDto> {
-    const requester = await this.prismaService.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId: requesterId } },
-    });
-
-    if (!requester) {
-      throw new ForbiddenException(
-        'Requester is not a member of the workspace',
-      );
-    }
-
-    if (requester.role !== 'owner' && requester.role !== 'admin') {
-      throw new ForbiddenException('Only owner or admin can add members');
-    }
-
     const user = await this.prismaService.user.findUnique({
       where: { email: dto.email },
     });
@@ -44,11 +28,11 @@ export class WorkspaceMemberService {
 
     try {
       return await this.prismaService.$transaction(async (trx) => {
-        const existingMembers = await trx.workspaceMember.findUnique({
+        const existingMember = await trx.workspaceMember.findUnique({
           where: { workspaceId_userId: { workspaceId, userId: user.id } },
         });
 
-        if (existingMembers) {
+        if (existingMember) {
           throw new ConflictException(
             'User is already a member of this workspace',
           );

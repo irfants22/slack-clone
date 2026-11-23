@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -9,9 +10,14 @@ import { CreateWorkspaceMemberRequestDto } from './dtos/create-workspace-member-
 import { WorkspaceMemberMapper } from './mappers/workspace-member.mapper';
 import { generateUniqueUsername } from './helpers/generate-unique-username';
 import { Prisma, WorkspaceMember } from 'src/generated/prisma/client';
-import { WorkspaceMemberWhereInput } from 'src/generated/prisma/models';
+import {
+  WorkspaceMemberUpdateInput,
+  WorkspaceMemberWhereInput,
+} from 'src/generated/prisma/models';
 import { GetWorkspaceMembersQueryDto } from './dtos/get-workspace-members-query.dto';
 import { ApiResponseDto } from 'src/shared/dtos/api-response.dto';
+import { UpdateWorkspaceMemberProfileRequest } from './dtos/update-workspace-member-profile-request.dto';
+import { formatNameToUsername } from 'src/shared/utils/username.util';
 
 @Injectable()
 export class WorkspaceMemberService {
@@ -128,5 +134,46 @@ export class WorkspaceMemberService {
     }
 
     return WorkspaceMemberMapper.toWorkspaceMemberResponse(member, user);
+  }
+
+  async updateWorkspaceMemberProfile(
+    member: WorkspaceMember,
+    dto: UpdateWorkspaceMemberProfileRequest,
+  ): Promise<WorkspaceMemberDto> {
+    const data: WorkspaceMemberUpdateInput = {};
+
+    if (dto.username !== undefined && dto.username !== null) {
+      data.username = dto.username;
+    }
+    if (dto.avatarUrl !== undefined) {
+      data.avatarUrl = dto.avatarUrl;
+    }
+
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException(
+        'At least one field must be provided to update',
+      );
+    }
+
+    try {
+      const updatedMember = await this.prismaService.workspaceMember.update({
+        where: { id: member.id },
+        data,
+        include: { user: true },
+      });
+
+      return WorkspaceMemberMapper.toWorkspaceMemberResponse(
+        updatedMember,
+        updatedMember.user,
+      );
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        throw new ConflictException('Username is already in user');
+      }
+      throw e;
+    }
   }
 }

@@ -18,6 +18,7 @@ import { GetWorkspaceMembersQueryDto } from './dtos/get-workspace-members-query.
 import { ApiResponseDto } from 'src/shared/dtos/api-response.dto';
 import { UpdateWorkspaceMemberProfileRequest } from './dtos/update-workspace-member-profile-request.dto';
 import { formatNameToUsername } from 'src/shared/utils/username.util';
+import { UpdateWorkspaceMemberRoleRequest } from './dtos/update-workspace-member-role-request.dto';
 
 @Injectable()
 export class WorkspaceMemberService {
@@ -122,6 +123,31 @@ export class WorkspaceMemberService {
     };
   }
 
+  async updateWorkspaceMemberRole(
+    requester: WorkspaceMember,
+    memberId: string,
+    dto: UpdateWorkspaceMemberRoleRequest,
+  ): Promise<WorkspaceMemberDto> {
+    const member = await this.prismaService.workspaceMember.findFirst({
+      where: { id: memberId, workspaceId: requester.workspaceId },
+    });
+
+    if (!member) {
+      throw new NotFoundException('The user is not a member of the workspace');
+    }
+
+    const updatedMember = await this.prismaService.workspaceMember.update({
+      where: { id: memberId },
+      data: { role: dto.role },
+      include: { user: true },
+    });
+
+    return WorkspaceMemberMapper.toWorkspaceMemberResponse(
+      updatedMember,
+      updatedMember.user,
+    );
+  }
+
   async getWorkspaceMemberProfile(
     member: WorkspaceMember,
   ): Promise<WorkspaceMemberDto> {
@@ -171,7 +197,7 @@ export class WorkspaceMemberService {
         e instanceof Prisma.PrismaClientKnownRequestError &&
         e.code === 'P2002'
       ) {
-        throw new ConflictException('Username is already in user');
+        throw new ConflictException('Username is already in use');
       }
       throw e;
     }

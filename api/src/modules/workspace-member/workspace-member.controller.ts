@@ -23,6 +23,7 @@ import { GetWorkspaceMembersQueryDto } from './dtos/get-workspace-members-query.
 import { CurrentWorkspaceMember } from 'src/shared/decorators/current-workspace-member.decorator';
 import { type WorkspaceMember } from 'src/generated/prisma/client';
 import { UpdateWorkspaceMemberProfileRequest } from './dtos/update-workspace-member-profile-request.dto';
+import { UpdateWorkspaceMemberRoleRequest } from './dtos/update-workspace-member-role-request.dto';
 
 @ApiTags('Workspace Member')
 @Controller('api/workspace/:workspaceId/members')
@@ -67,6 +68,28 @@ export class WorkspaceMemberController {
       query,
     );
     return result;
+  }
+
+  @ApiOperation({ summary: 'Update Workspace Member Role' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: WorkspaceMemberDto,
+  })
+  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @WorkspaceRoles('owner')
+  @Patch('/:memberId/role')
+  @HttpCode(HttpStatus.OK)
+  async updateWorkspaceMemberRole(
+    @CurrentWorkspaceMember() requester: WorkspaceMember,
+    @Param('memberId') memberId: string,
+    @Body() dto: UpdateWorkspaceMemberRoleRequest,
+  ): Promise<ApiResponseDto<WorkspaceMemberDto>> {
+    const result = await this.workspaceMemberService.updateWorkspaceMemberRole(
+      requester,
+      memberId,
+      dto,
+    );
+    return { data: result };
   }
 
   @ApiOperation({ summary: 'Get Workspace Member Profile' })

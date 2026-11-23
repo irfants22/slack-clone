@@ -1,10 +1,12 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { WorkspaceMemberService } from './workspace-member.service';
@@ -16,6 +18,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiSuccessResponse } from 'src/shared/decorators/api-success-response.decorator';
 import { WorkspaceRolesGuard } from 'src/shared/guards/workspace-roles.guard';
 import { WorkspaceRoles } from 'src/shared/decorators/workspace-roles.decorator';
+import { GetWorkspaceMembersQueryDto } from './dtos/get-workspace-members-query.dto';
 
 @ApiTags('Workspace Member')
 @Controller('api/workspace/:workspaceId/members')
@@ -40,5 +43,25 @@ export class WorkspaceMemberController {
       dto,
     );
     return { data: result };
+  }
+
+  @ApiOperation({ summary: 'Get Workspace Members' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: WorkspaceMemberDto,
+    isArray: true,
+  })
+  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @Get()
+  @HttpCode(HttpStatus.OK)
+  async getWorkspaceMembers(
+    @Param('workspaceId') workspaceId: string,
+    @Query() query: GetWorkspaceMembersQueryDto,
+  ): Promise<ApiResponseDto<WorkspaceMemberDto[]>> {
+    const result = await this.workspaceMemberService.getWorkspaceMembers(
+      workspaceId,
+      query,
+    );
+    return result;
   }
 }

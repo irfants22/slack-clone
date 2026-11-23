@@ -9,6 +9,9 @@ import { CreateWorkspaceMemberRequestDto } from './dtos/create-workspace-member-
 import { WorkspaceMemberMapper } from './mappers/workspace-member.mapper';
 import { generateUniqueUsername } from './helpers/generate-unique-username';
 import { Prisma } from 'src/generated/prisma/client';
+import { WorkspaceMemberWhereInput } from 'src/generated/prisma/models';
+import { GetWorkspaceMembersQueryDto } from './dtos/get-workspace-members-query.dto';
+import { ApiResponseDto } from 'src/shared/dtos/api-response.dto';
 
 @Injectable()
 export class WorkspaceMemberService {
@@ -78,5 +81,38 @@ export class WorkspaceMemberService {
       }
       throw e;
     }
+  }
+
+  async getWorkspaceMembers(
+    workspaceId: string,
+    query: GetWorkspaceMembersQueryDto,
+  ): Promise<ApiResponseDto<WorkspaceMemberDto[]>> {
+    const { search, limit = 20, cursor } = query;
+
+    const where: WorkspaceMemberWhereInput = {
+      workspaceId,
+      ...(search && {
+        username: { contains: search, mode: 'insensitive' },
+      }),
+    };
+
+    const members = await this.prismaService.workspaceMember.findMany({
+      where,
+      include: { user: true },
+      orderBy: [{ username: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+    });
+
+    const hasMore = members.length > limit;
+    const items = hasMore ? members.slice(0, limit) : members;
+    const nextCursor = hasMore ? items[items.length - 1].id : null;
+
+    return {
+      data: items.map((m) =>
+        WorkspaceMemberMapper.toWorkspaceMemberResponse(m, m.user),
+      ),
+      meta: { hasMore, nextCursor },
+    };
   }
 }

@@ -8,7 +8,7 @@ import { WorkspaceMemberDto } from './dtos/workspace-member.dto';
 import { CreateWorkspaceMemberRequestDto } from './dtos/create-workspace-member-request.dto';
 import { WorkspaceMemberMapper } from './mappers/workspace-member.mapper';
 import { generateUniqueUsername } from './helpers/generate-unique-username';
-import { Prisma } from 'src/generated/prisma/client';
+import { Prisma, WorkspaceMember } from 'src/generated/prisma/client';
 import { WorkspaceMemberWhereInput } from 'src/generated/prisma/models';
 import { GetWorkspaceMembersQueryDto } from './dtos/get-workspace-members-query.dto';
 import { ApiResponseDto } from 'src/shared/dtos/api-response.dto';
@@ -114,5 +114,19 @@ export class WorkspaceMemberService {
       ),
       meta: { hasMore, nextCursor },
     };
+  }
+
+  async getWorkspaceMemberProfile(
+    member: WorkspaceMember,
+  ): Promise<WorkspaceMemberDto> {
+    const user = await this.prismaService.user.findUnique({
+      where: { id: member.userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return WorkspaceMemberMapper.toWorkspaceMemberResponse(member, user);
   }
 }

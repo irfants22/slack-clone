@@ -19,6 +19,8 @@ import { ApiSuccessResponse } from 'src/shared/decorators/api-success-response.d
 import { WorkspaceRolesGuard } from 'src/shared/guards/workspace-roles.guard';
 import { WorkspaceRoles } from 'src/shared/decorators/workspace-roles.decorator';
 import { GetWorkspaceMembersQueryDto } from './dtos/get-workspace-members-query.dto';
+import { CurrentWorkspaceMember } from 'src/shared/decorators/current-workspace-member.decorator';
+import { type WorkspaceMember } from 'src/generated/prisma/client';
 
 @ApiTags('Workspace Member')
 @Controller('api/workspace/:workspaceId/members')
@@ -63,5 +65,21 @@ export class WorkspaceMemberController {
       query,
     );
     return result;
+  }
+
+  @ApiOperation({ summary: 'Get Workspace Member Profile' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: WorkspaceMemberDto,
+  })
+  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @Get('/me')
+  @HttpCode(HttpStatus.OK)
+  async getWorkspaceMemberProfile(
+    @CurrentWorkspaceMember() member: WorkspaceMember,
+  ): Promise<ApiResponseDto<WorkspaceMemberDto>> {
+    const result =
+      await this.workspaceMemberService.getWorkspaceMemberProfile(member);
+    return { data: result };
   }
 }

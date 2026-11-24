@@ -21,7 +21,7 @@ export class WorkspaceMapper {
       },
       member: {
         id: member.id,
-        username: member.username || null,
+        username: member.username,
         role: member.role,
       },
       defaultChannel: {

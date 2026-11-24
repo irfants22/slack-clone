@@ -9,7 +9,7 @@ export class WorkspaceMemberDto {
   workspaceId!: string;
 
   @ApiProperty({ example: 'user-jhondoe' })
-  username?: string | null;
+  username!: string;
 
   @ApiProperty({ example: 'https://www.avatar-url.com/' })
   avatarUrl?: string | null;

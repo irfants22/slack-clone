@@ -112,24 +112,9 @@ export class WorkspaceService {
   }
 
   async updateWorkspaceName(
-    userId: string,
     workspaceId: string,
     dto: UpdateWorkspaceRequestDto,
   ): Promise<WorkspaceDto> {
-    const membership = await this.prismaService.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId }, ...ACTIVE_MEMBER },
-    });
-
-    if (!membership) {
-      throw new NotFoundException('Workspace not found');
-    }
-
-    if (membership.role !== 'owner' && membership.role !== 'admin') {
-      throw new ForbiddenException(
-        'Only an owner or admin can modify the workspace',
-      );
-    }
-
     const workspace = await this.prismaService.workspace.update({
       data: { name: dto.name },
       where: { id: workspaceId },
@@ -138,19 +123,7 @@ export class WorkspaceService {
     return WorkspaceMapper.toWorkspaceResponse(workspace);
   }
 
-  async deleteWorkspace(userId: string, workspaceId: string): Promise<void> {
-    const membership = await this.prismaService.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId }, ...ACTIVE_MEMBER },
-    });
-
-    if (!membership) {
-      throw new NotFoundException('Workspace not found');
-    }
-
-    if (membership.role !== 'owner') {
-      throw new ForbiddenException('Only the owner can delete the workspace');
-    }
-
+  async deleteWorkspace(workspaceId: string): Promise<void> {
     return await this.prismaService.$transaction(async (trx) => {
       await trx.conversation.deleteMany({
         where: { workspaceId: workspaceId },

@@ -9,6 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { WorkspaceRole } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
 import { WORKSPACE_ROLES_KEY } from '../decorators/workspace-roles.decorator';
+import { ACTIVE_MEMBER } from '../constants/member.constant';
 
 @Injectable()
 export class WorkspaceRolesGuard implements CanActivate {
@@ -26,8 +27,8 @@ export class WorkspaceRolesGuard implements CanActivate {
       throw new ForbiddenException('Missing user or workspace context');
     }
 
-    const member = await this.prismaService.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId } },
+    const member = await this.prismaService.workspaceMember.findFirst({
+      where: { workspaceId, userId, ...ACTIVE_MEMBER },
     });
 
     if (!member) {

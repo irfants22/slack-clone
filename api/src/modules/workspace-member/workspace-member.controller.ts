@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -76,7 +77,7 @@ export class WorkspaceMemberController {
     model: WorkspaceMemberDto,
   })
   @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
-  @WorkspaceRoles('owner')
+  @WorkspaceRoles('owner', 'admin')
   @Patch('/:memberId/role')
   @HttpCode(HttpStatus.OK)
   async updateWorkspaceMemberRole(
@@ -90,6 +91,26 @@ export class WorkspaceMemberController {
       dto,
     );
     return { data: result };
+  }
+
+  @ApiOperation({ summary: 'Delete Workspace Member' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: 'string',
+  })
+  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @WorkspaceRoles('owner', 'admin')
+  @Delete('/:memberId')
+  @HttpCode(HttpStatus.OK)
+  async deleteWorkspaceMember(
+    @CurrentWorkspaceMember() requester: WorkspaceMember,
+    @Param('memberId') memberId: string,
+  ): Promise<ApiResponseDto<string>> {
+    await this.workspaceMemberService.deleteWorkspaceMember(
+      requester,
+      memberId,
+    );
+    return { data: 'OK' };
   }
 
   @ApiOperation({ summary: 'Get Workspace Member Profile' })

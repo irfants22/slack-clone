@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -17,8 +18,8 @@ import {
 import { GetWorkspaceMembersQueryDto } from './dtos/get-workspace-members-query.dto';
 import { ApiResponseDto } from 'src/shared/dtos/api-response.dto';
 import { UpdateWorkspaceMemberProfileRequest } from './dtos/update-workspace-member-profile-request.dto';
-import { formatNameToUsername } from 'src/shared/utils/username.util';
 import { UpdateWorkspaceMemberRoleRequest } from './dtos/update-workspace-member-role-request.dto';
+import { ACTIVE_MEMBER } from 'src/shared/constants/member.constant';
 
 @Injectable()
 export class WorkspaceMemberService {
@@ -101,6 +102,7 @@ export class WorkspaceMemberService {
       ...(search && {
         username: { contains: search, mode: 'insensitive' },
       }),
+      ...ACTIVE_MEMBER,
     };
 
     const members = await this.prismaService.workspaceMember.findMany({
@@ -129,23 +131,84 @@ export class WorkspaceMemberService {
     dto: UpdateWorkspaceMemberRoleRequest,
   ): Promise<WorkspaceMemberDto> {
     const member = await this.prismaService.workspaceMember.findFirst({
+      where: {
+        id: memberId,
+        workspaceId: requester.workspaceId,
+        ...ACTIVE_MEMBER,
+      },
+    });
+
+    if (!member) {
+      throw new NotFoundException('The user is not a member of the workspace');
+    }
+    if (member.role === 'admin') {
+      throw new ForbiddenException('The owner role cannot be changed');
+    }
+
+    try {
+      const updatedMember = await this.prismaService.workspaceMember.update({
+        where: { id: memberId },
+        data: { role: dto.role },
+        include: { user: true },
+      });
+
+      return WorkspaceMemberMapper.toWorkspaceMemberResponse(
+        updatedMember,
+        updatedMember.user,
+      );
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2025'
+      ) {
+        throw new NotFoundException(
+          'The user is not a member of the workspace',
+        );
+      }
+      throw e;
+    }
+  }
+
+  async deleteWorkspaceMember(
+    requester: WorkspaceMember,
+    memberId: string,
+  ): Promise<void> {
+    const member = await this.prismaService.workspaceMember.findFirst({
       where: { id: memberId, workspaceId: requester.workspaceId },
     });
 
     if (!member) {
       throw new NotFoundException('The user is not a member of the workspace');
     }
+    if (member.role === 'owner') {
+      throw new ForbiddenException('Unable to remove the owner');
+    }
+    if (requester.role === 'admin' && member.role === 'admin') {
+      throw new ForbiddenException('Only the owner can remove an admin');
+    }
 
-    const updatedMember = await this.prismaService.workspaceMember.update({
-      where: { id: memberId },
-      data: { role: dto.role },
-      include: { user: true },
-    });
+    try {
+      await this.prismaService.$transaction(async (trx) => {
+        await trx.workspaceMember.update({
+          where: { id: memberId },
+          data: { removedAt: new Date() },
+        });
 
-    return WorkspaceMemberMapper.toWorkspaceMemberResponse(
-      updatedMember,
-      updatedMember.user,
-    );
+        await trx.conversationMember.deleteMany({
+          where: { memberId, conversation: { type: 'channel' } },
+        });
+      });
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2025'
+      ) {
+        throw new NotFoundException(
+          'The user is not a member of the workspace',
+        );
+      }
+      throw e;
+    }
   }
 
   async getWorkspaceMemberProfile(

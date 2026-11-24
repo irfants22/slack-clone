@@ -10,6 +10,7 @@ import { WorkspaceMapper } from './mappers/workspace.mapper';
 import { WorkspaceDto } from './dtos/workspace.dto';
 import { UpdateWorkspaceRequestDto } from './dtos/update-workspace-request.dto';
 import { formatNameToUsername } from 'src/shared/utils/username.util';
+import { ACTIVE_MEMBER } from 'src/shared/constants/member.constant';
 
 @Injectable()
 export class WorkspaceService {
@@ -84,7 +85,7 @@ export class WorkspaceService {
       include: {
         _count: {
           select: {
-            members: true,
+            members: { where: { ...ACTIVE_MEMBER } },
             conversations: {
               where: {
                 type: 'channel',
@@ -116,7 +117,7 @@ export class WorkspaceService {
     dto: UpdateWorkspaceRequestDto,
   ): Promise<WorkspaceDto> {
     const membership = await this.prismaService.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId } },
+      where: { workspaceId_userId: { workspaceId, userId }, ...ACTIVE_MEMBER },
     });
 
     if (!membership) {
@@ -139,7 +140,7 @@ export class WorkspaceService {
 
   async deleteWorkspace(userId: string, workspaceId: string): Promise<void> {
     const membership = await this.prismaService.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId } },
+      where: { workspaceId_userId: { workspaceId, userId }, ...ACTIVE_MEMBER },
     });
 
     if (!membership) {

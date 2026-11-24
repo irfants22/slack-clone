@@ -90,6 +90,7 @@ model WorkspaceMember {
   role        WorkspaceRole @default(member)
   joinedAt    DateTime      @default(now()) @map("joined_at") @db.Timestamptz(3)
   updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  removedAt   DateTime?     @map("removed_at") @db.Timestamptz(3)
 
   workspace            Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)

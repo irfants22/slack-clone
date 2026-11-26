@@ -43,7 +43,7 @@ export class WorkspaceMemberService {
           where: { workspaceId_userId: { workspaceId, userId: user.id } },
         });
 
-        if (existingMember) {
+        if (existingMember && existingMember.removedAt === null) {
           throw new ConflictException(
             'User is already a member of this workspace',
           );
@@ -55,26 +55,38 @@ export class WorkspaceMemberService {
           user.name,
         );
 
-        const member = await trx.workspaceMember.create({
-          data: {
-            userId: user.id,
-            workspaceId,
-            username,
-            role: 'member',
-          },
-        });
+        const member = existingMember
+          ? await trx.workspaceMember.update({
+              where: { id: existingMember.id },
+              data: { removedAt: null, role: 'member' },
+            })
+          : await trx.workspaceMember.create({
+              data: {
+                userId: user.id,
+                workspaceId,
+                username,
+                role: 'member',
+              },
+            });
 
         const defaultChannel = await trx.conversation.findFirst({
           where: { workspaceId, name: 'general', type: 'channel' },
         });
 
         if (defaultChannel) {
-          await trx.conversationMember.create({
-            data: {
+          await trx.conversationMember.upsert({
+            where: {
+              conversationId_memberId: {
+                conversationId: defaultChannel.id,
+                memberId: member.id,
+              },
+            },
+            create: {
               conversationId: defaultChannel.id,
               memberId: member.id,
               role: 'member',
             },
+            update: {},
           });
         }
 

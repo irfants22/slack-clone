@@ -31,7 +31,10 @@ import { UpdateWorkspaceMemberRoleRequest } from './dtos/update-workspace-member
 export class WorkspaceMemberController {
   constructor(private workspaceMemberService: WorkspaceMemberService) {}
 
-  @ApiOperation({ summary: 'Create Workspace Member' })
+  @ApiOperation({
+    summary: 'Create Workspace Member',
+    description: 'Owner & Admin',
+  })
   @ApiSuccessResponse({
     status: HttpStatus.CREATED,
     model: WorkspaceMemberDto,
@@ -51,7 +54,7 @@ export class WorkspaceMemberController {
     return { data: result };
   }
 
-  @ApiOperation({ summary: 'Get Workspace Members' })
+  @ApiOperation({ summary: 'Get Workspace Members', description: 'All roles' })
   @ApiSuccessResponse({
     status: HttpStatus.OK,
     model: WorkspaceMemberDto,
@@ -71,7 +74,10 @@ export class WorkspaceMemberController {
     return result;
   }
 
-  @ApiOperation({ summary: 'Get Workspace Member Profile' })
+  @ApiOperation({
+    summary: 'Get Workspace Member Profile',
+    description: 'All roles',
+  })
   @ApiSuccessResponse({
     status: HttpStatus.OK,
     model: WorkspaceMemberDto,
@@ -87,7 +93,10 @@ export class WorkspaceMemberController {
     return { data: result };
   }
 
-  @ApiOperation({ summary: 'Update Workspace Member Profile' })
+  @ApiOperation({
+    summary: 'Update Workspace Member Profile',
+    description: 'All roles',
+  })
   @ApiSuccessResponse({
     status: HttpStatus.OK,
     model: WorkspaceMemberDto,
@@ -107,7 +116,7 @@ export class WorkspaceMemberController {
     return { data: result };
   }
 
-  @ApiOperation({ summary: 'Leave The Workspace' })
+  @ApiOperation({ summary: 'Leave The Workspace', description: 'All roles' })
   @ApiSuccessResponse({
     status: HttpStatus.OK,
     model: 'string',
@@ -122,7 +131,10 @@ export class WorkspaceMemberController {
     return { data: 'OK' };
   }
 
-  @ApiOperation({ summary: 'Update Workspace Member Role' })
+  @ApiOperation({
+    summary: 'Update Workspace Member Role',
+    description: 'Owner & Admin',
+  })
   @ApiSuccessResponse({
     status: HttpStatus.OK,
     model: WorkspaceMemberDto,
@@ -144,7 +156,10 @@ export class WorkspaceMemberController {
     return { data: result };
   }
 
-  @ApiOperation({ summary: 'Delete Workspace Member' })
+  @ApiOperation({
+    summary: 'Delete Workspace Member',
+    description: 'Owner & Admin',
+  })
   @ApiSuccessResponse({
     status: HttpStatus.OK,
     model: 'string',

@@ -71,6 +71,57 @@ export class WorkspaceMemberController {
     return result;
   }
 
+  @ApiOperation({ summary: 'Get Workspace Member Profile' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: WorkspaceMemberDto,
+  })
+  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @Get('/me')
+  @HttpCode(HttpStatus.OK)
+  async getWorkspaceMemberProfile(
+    @CurrentWorkspaceMember() member: WorkspaceMember,
+  ): Promise<ApiResponseDto<WorkspaceMemberDto>> {
+    const result =
+      await this.workspaceMemberService.getWorkspaceMemberProfile(member);
+    return { data: result };
+  }
+
+  @ApiOperation({ summary: 'Update Workspace Member Profile' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: WorkspaceMemberDto,
+  })
+  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @Patch('/me')
+  @HttpCode(HttpStatus.OK)
+  async updateWorkspaceMemberProfile(
+    @CurrentWorkspaceMember() member: WorkspaceMember,
+    @Body() dto: UpdateWorkspaceMemberProfileRequest,
+  ): Promise<ApiResponseDto<WorkspaceMemberDto>> {
+    const result =
+      await this.workspaceMemberService.updateWorkspaceMemberProfile(
+        member,
+        dto,
+      );
+    return { data: result };
+  }
+
+  @ApiOperation({ summary: 'Leave The Workspace' })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: 'string',
+  })
+  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @Delete('/me')
+  @HttpCode(HttpStatus.OK)
+  async leaveWorkSpace(
+    @CurrentWorkspaceMember() member: WorkspaceMember,
+  ): Promise<ApiResponseDto<string>> {
+    await this.workspaceMemberService.leaveWorkspace(member);
+    return { data: 'OK' };
+  }
+
   @ApiOperation({ summary: 'Update Workspace Member Role' })
   @ApiSuccessResponse({
     status: HttpStatus.OK,
@@ -111,41 +162,5 @@ export class WorkspaceMemberController {
       memberId,
     );
     return { data: 'OK' };
-  }
-
-  @ApiOperation({ summary: 'Get Workspace Member Profile' })
-  @ApiSuccessResponse({
-    status: HttpStatus.OK,
-    model: WorkspaceMemberDto,
-  })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
-  @Get('/me')
-  @HttpCode(HttpStatus.OK)
-  async getWorkspaceMemberProfile(
-    @CurrentWorkspaceMember() member: WorkspaceMember,
-  ): Promise<ApiResponseDto<WorkspaceMemberDto>> {
-    const result =
-      await this.workspaceMemberService.getWorkspaceMemberProfile(member);
-    return { data: result };
-  }
-
-  @ApiOperation({ summary: 'Update Workspace Member Profile' })
-  @ApiSuccessResponse({
-    status: HttpStatus.OK,
-    model: WorkspaceMemberDto,
-  })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
-  @Patch('/me')
-  @HttpCode(HttpStatus.OK)
-  async updateWorkspaceMemberProfile(
-    @CurrentWorkspaceMember() member: WorkspaceMember,
-    @Body() dto: UpdateWorkspaceMemberProfileRequest,
-  ): Promise<ApiResponseDto<WorkspaceMemberDto>> {
-    const result =
-      await this.workspaceMemberService.updateWorkspaceMemberProfile(
-        member,
-        dto,
-      );
-    return { data: result };
   }
 }

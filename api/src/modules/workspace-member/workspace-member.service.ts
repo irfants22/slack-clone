@@ -137,6 +137,92 @@ export class WorkspaceMemberService {
     };
   }
 
+  async getWorkspaceMemberProfile(
+    member: WorkspaceMember,
+  ): Promise<WorkspaceMemberDto> {
+    const user = await this.prismaService.user.findUnique({
+      where: { id: member.userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return WorkspaceMemberMapper.toWorkspaceMemberResponse(member, user);
+  }
+
+  async updateWorkspaceMemberProfile(
+    member: WorkspaceMember,
+    dto: UpdateWorkspaceMemberProfileRequest,
+  ): Promise<WorkspaceMemberDto> {
+    const data: WorkspaceMemberUpdateInput = {};
+
+    if (dto.username !== undefined && dto.username !== null) {
+      data.username = dto.username;
+    }
+    if (dto.avatarUrl !== undefined) {
+      data.avatarUrl = dto.avatarUrl;
+    }
+
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException(
+        'At least one field must be provided to update',
+      );
+    }
+
+    try {
+      const updatedMember = await this.prismaService.workspaceMember.update({
+        where: { id: member.id },
+        data,
+        include: { user: true },
+      });
+
+      return WorkspaceMemberMapper.toWorkspaceMemberResponse(
+        updatedMember,
+        updatedMember.user,
+      );
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        throw new ConflictException('Username is already in use');
+      }
+      throw e;
+    }
+  }
+
+  async leaveWorkspace(member: WorkspaceMember): Promise<void> {
+    if (member.role === 'owner') {
+      throw new ForbiddenException(
+        'The owner cannot leave the workspace before transferring ownership',
+      );
+    }
+
+    try {
+      await this.prismaService.$transaction(async (trx) => {
+        await trx.workspaceMember.update({
+          where: { id: member.id, ...ACTIVE_MEMBER },
+          data: { removedAt: new Date() },
+        });
+
+        await trx.conversationMember.deleteMany({
+          where: { memberId: member.id, conversation: { type: 'channel' } },
+        });
+      });
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2025'
+      ) {
+        throw new NotFoundException(
+          'The user is not a member of the workspace',
+        );
+      }
+      throw e;
+    }
+  }
+
   async updateWorkspaceMemberRole(
     requester: WorkspaceMember,
     memberId: string,
@@ -153,7 +239,7 @@ export class WorkspaceMemberService {
     if (!member) {
       throw new NotFoundException('The user is not a member of the workspace');
     }
-    if (member.role === 'admin') {
+    if (member.role === 'owner') {
       throw new ForbiddenException('The owner role cannot be changed');
     }
 
@@ -218,61 +304,6 @@ export class WorkspaceMemberService {
         throw new NotFoundException(
           'The user is not a member of the workspace',
         );
-      }
-      throw e;
-    }
-  }
-
-  async getWorkspaceMemberProfile(
-    member: WorkspaceMember,
-  ): Promise<WorkspaceMemberDto> {
-    const user = await this.prismaService.user.findUnique({
-      where: { id: member.userId },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    return WorkspaceMemberMapper.toWorkspaceMemberResponse(member, user);
-  }
-
-  async updateWorkspaceMemberProfile(
-    member: WorkspaceMember,
-    dto: UpdateWorkspaceMemberProfileRequest,
-  ): Promise<WorkspaceMemberDto> {
-    const data: WorkspaceMemberUpdateInput = {};
-
-    if (dto.username !== undefined && dto.username !== null) {
-      data.username = dto.username;
-    }
-    if (dto.avatarUrl !== undefined) {
-      data.avatarUrl = dto.avatarUrl;
-    }
-
-    if (Object.keys(data).length === 0) {
-      throw new BadRequestException(
-        'At least one field must be provided to update',
-      );
-    }
-
-    try {
-      const updatedMember = await this.prismaService.workspaceMember.update({
-        where: { id: member.id },
-        data,
-        include: { user: true },
-      });
-
-      return WorkspaceMemberMapper.toWorkspaceMemberResponse(
-        updatedMember,
-        updatedMember.user,
-      );
-    } catch (e) {
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
-      ) {
-        throw new ConflictException('Username is already in use');
       }
       throw e;
     }

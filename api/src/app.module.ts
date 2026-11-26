@@ -5,9 +5,16 @@ import { IndexService } from './modules/index/index.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { UserModule } from './modules/user/user.module';
 import { WorkspaceModule } from './modules/workspace/workspace.module';
+import { WorkspaceMemberModule } from './modules/workspace-member/workspace-member.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, UserModule, WorkspaceModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    UserModule,
+    WorkspaceModule,
+    WorkspaceMemberModule,
+  ],
   controllers: [IndexController],
   providers: [IndexService],
 })

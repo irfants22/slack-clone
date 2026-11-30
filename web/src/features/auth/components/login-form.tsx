@@ -38,7 +38,7 @@ const LoginForm = () => {
     try {
       await authService.login(values);
 
-      router.replace("/dashboard");
+      router.replace("/workspaces");
       router.refresh();
     } catch (error) {
       setServerError(getAuthError(error, "Unable to sign in"));

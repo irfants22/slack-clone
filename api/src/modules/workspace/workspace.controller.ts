@@ -21,6 +21,8 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiSuccessResponse } from 'src/shared/decorators/api-success-response.decorator';
 import { WorkspaceDto } from './dtos/workspace.dto';
 import { UpdateWorkspaceRequestDto } from './dtos/update-workspace-request.dto';
+import { WorkspaceRolesGuard } from 'src/shared/guards/workspace-roles.guard';
+import { WorkspaceRoles } from 'src/shared/decorators/workspace-roles.decorator';
 
 @ApiTags('Workspace')
 @Controller('api/workspaces')
@@ -88,17 +90,15 @@ export class WorkspaceController {
     status: HttpStatus.OK,
     model: WorkspaceDto,
   })
-  @UseGuards(JwtAccessGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @WorkspaceRoles('owner', 'admin')
   @Patch('/:workspaceId')
   @HttpCode(HttpStatus.OK)
   async updateWorkspaceName(
-    @Req() req: Request,
     @Param('workspaceId') workspaceId: string,
     @Body() dto: UpdateWorkspaceRequestDto,
   ): Promise<ApiResponseDto<WorkspaceDto>> {
-    const user = req.user as any;
     const result = await this.workspaceService.updateWorkspaceName(
-      user.userId,
       workspaceId,
       dto,
     );
@@ -110,15 +110,14 @@ export class WorkspaceController {
     status: HttpStatus.OK,
     model: 'string',
   })
-  @UseGuards(JwtAccessGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @WorkspaceRoles('owner')
   @Delete('/:workspaceId')
   @HttpCode(HttpStatus.OK)
   async deleteWorkspace(
-    @Req() req: Request,
     @Param('workspaceId') workspaceId: string,
   ): Promise<ApiResponseDto<string>> {
-    const user = req.user as any;
-    await this.workspaceService.deleteWorkspace(user.userId, workspaceId);
+    await this.workspaceService.deleteWorkspace(workspaceId);
     return { data: 'OK' };
   }
 }

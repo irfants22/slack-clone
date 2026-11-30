@@ -6,7 +6,7 @@ class WorkspaceMember {
   id!: string;
 
   @ApiProperty({ example: 'user-jhon-doe' })
-  username?: string | null;
+  username!: string;
 
   @ApiProperty({ example: 'owner', enum: ['owner', 'admin', 'member'] })
   role!: string;

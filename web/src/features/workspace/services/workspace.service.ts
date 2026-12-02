@@ -1,11 +1,19 @@
 import api from "@/lib/axios";
-import { CreateWorkspaceFormValues } from "../schemas/create-workspace.schema";
+import type { CreateWorkspaceFormValues } from "../schemas/create-workspace.schema";
 
 export interface Workspace {
   id: string;
   name: string;
   ownerId: string;
   createdAt: string;
+}
+
+export interface WorkspaceDetail extends Workspace {
+  updatedAt: string;
+  _count: {
+    members: number;
+    conversations: number;
+  };
 }
 
 interface ApiResponse<T> {
@@ -35,6 +43,14 @@ export interface CreateWorkspaceResponse {
 export const workspaceService = {
   async getAll(): Promise<Workspace[]> {
     const response = await api.get<ApiResponse<Workspace[]>>("/workspaces");
+
+    return response.data.data;
+  },
+
+  async getById(workspaceId: string): Promise<WorkspaceDetail> {
+    const response = await api.get<ApiResponse<WorkspaceDetail>>(
+      `/workspaces/${encodeURIComponent(workspaceId)}`,
+    );
 
     return response.data.data;
   },

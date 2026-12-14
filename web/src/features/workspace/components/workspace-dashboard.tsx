@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import WorkspaceRail from "./workspace-rail";
 import { workspaceService, type WorkspaceDetail } from "../services/workspace.service";
-import ChannelSidebar from "./channel-sidebar";
+import WorkspaceSidebar from "./workspace-sidebar";
 
 interface WorkspaceDashboardProps {
   children: ReactNode;
@@ -45,7 +45,7 @@ const WorkspaceDashboard = ({ children, activeWorkspaceId }: WorkspaceDashboardP
     <div className="flex h-screen w-full overflow-hidden bg-background">
       <WorkspaceRail activeWorkspaceId={activeWorkspaceId} />
 
-      <ChannelSidebar workspaceName={workspace.name} />
+      <WorkspaceSidebar workspaceId={activeWorkspaceId} workspaceName={workspace.name} />
 
       <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
     </div>

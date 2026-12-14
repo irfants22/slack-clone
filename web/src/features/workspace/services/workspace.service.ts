@@ -16,6 +16,10 @@ export interface WorkspaceDetail extends Workspace {
   };
 }
 
+export interface UpdateWorkspaceValues {
+  name: string;
+}
+
 interface ApiResponse<T> {
   data: T;
 }
@@ -48,15 +52,19 @@ export const workspaceService = {
   },
 
   async getById(workspaceId: string): Promise<WorkspaceDetail> {
-    const response = await api.get<ApiResponse<WorkspaceDetail>>(
-      `/workspaces/${encodeURIComponent(workspaceId)}`,
-    );
+    const response = await api.get<ApiResponse<WorkspaceDetail>>(`/workspaces/${encodeURIComponent(workspaceId)}`);
 
     return response.data.data;
   },
 
   async create(values: CreateWorkspaceFormValues): Promise<CreateWorkspaceResponse> {
     const response = await api.post<ApiResponse<CreateWorkspaceResponse>>("/workspaces", values);
+
+    return response.data.data;
+  },
+
+  async update(workspaceId: string, values: UpdateWorkspaceValues): Promise<WorkspaceDetail> {
+    const response = await api.patch<ApiResponse<WorkspaceDetail>>(`/workspaces/${encodeURIComponent(workspaceId)}`, values);
 
     return response.data.data;
   },

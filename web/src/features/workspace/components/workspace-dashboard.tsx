@@ -43,7 +43,11 @@ const WorkspaceDashboard = ({ children, activeWorkspaceId }: WorkspaceDashboardP
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
-      <WorkspaceRail activeWorkspaceId={activeWorkspaceId} />
+      <WorkspaceRail
+        activeWorkspaceId={activeWorkspaceId}
+        workspace={workspace}
+        onWorkspaceUpdate={setWorkspace}
+      />
 
       <WorkspaceSidebar workspaceId={activeWorkspaceId} workspaceName={workspace.name} />
 

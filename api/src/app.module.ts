@@ -6,6 +6,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UserModule } from './modules/user/user.module';
 import { WorkspaceModule } from './modules/workspace/workspace.module';
 import { WorkspaceMemberModule } from './modules/workspace-member/workspace-member.module';
+import { ConversationModule } from './modules/conversation/conversation.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { WorkspaceMemberModule } from './modules/workspace-member/workspace-memb
     UserModule,
     WorkspaceModule,
     WorkspaceMemberModule,
+    ConversationModule,
   ],
   controllers: [IndexController],
   providers: [IndexService],

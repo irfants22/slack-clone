@@ -1,0 +1,41 @@
+import { ConflictException, Injectable } from '@nestjs/common';
+import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
+import { ConversationDto } from './dtos/conversation.dto';
+import { Prisma, WorkspaceMember } from 'src/generated/prisma/client';
+import ConversationMapper from './mappers/conversation.mapper';
+import { CreateChannelRequestDto } from './dtos/create-channel-request.dto';
+
+@Injectable()
+export class ConversationService {
+  constructor(private prismaService: PrismaService) {}
+
+  async createChannel(
+    dto: CreateChannelRequestDto,
+    workspaceMember: WorkspaceMember,
+  ): Promise<ConversationDto> {
+    try {
+      const channel = await this.prismaService.conversation.create({
+        data: {
+          name: dto.name,
+          topic: dto.topic,
+          description: dto.description,
+          type: 'channel',
+          isPrivate: dto.isPrivate,
+          workspaceId: workspaceMember.workspaceId,
+          createdBy: workspaceMember.id,
+          members: { create: { memberId: workspaceMember.id, role: 'admin' } },
+        },
+      });
+
+      return ConversationMapper.toConversationResponse(channel);
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        throw new ConflictException('Channel name is already in use');
+      }
+      throw e;
+    }
+  }
+}

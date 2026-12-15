@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -41,6 +42,23 @@ export class ConversationController {
       dto,
       workspaceMember,
     );
+    return { data: result };
+  }
+
+  @ApiOperation({
+    summary: 'Get User Channels',
+    description: 'All roles',
+  })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: ConversationDto,
+  })
+  @Get('/channels')
+  @HttpCode(HttpStatus.OK)
+  async getChannels(
+    @CurrentWorkspaceMember() workspaceMember: WorkspaceMember,
+  ): Promise<ApiResponseDto<ConversationDto[]>> {
+    const result = await this.conversationService.getChannels(workspaceMember);
     return { data: result };
   }
 }

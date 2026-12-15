@@ -38,4 +38,16 @@ export class ConversationService {
       throw e;
     }
   }
+
+  async getChannels(
+    workspaceMember: WorkspaceMember,
+  ): Promise<ConversationDto[]> {
+    const channels = await this.prismaService.conversation.findMany({
+      where: {
+        members: { some: { memberId: workspaceMember.id } },
+      },
+    });
+
+    return channels.map((ch) => ConversationMapper.toConversationResponse(ch));
+  }
 }

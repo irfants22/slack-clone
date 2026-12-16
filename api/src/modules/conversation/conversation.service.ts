@@ -1,7 +1,15 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
 import { ConversationDto } from './dtos/conversation.dto';
-import { Prisma, WorkspaceMember } from 'src/generated/prisma/client';
+import {
+  Conversation,
+  Prisma,
+  WorkspaceMember,
+} from 'src/generated/prisma/client';
 import ConversationMapper from './mappers/conversation.mapper';
 import { CreateChannelRequestDto } from './dtos/create-channel-request.dto';
 
@@ -49,5 +57,24 @@ export class ConversationService {
     });
 
     return channels.map((ch) => ConversationMapper.toConversationResponse(ch));
+  }
+
+  async getChannel(
+    conversationId: string,
+    workspaceMember: WorkspaceMember,
+  ): Promise<ConversationDto> {
+    const channel = await this.prismaService.conversation.findFirst({
+      where: {
+        id: conversationId,
+        type: 'channel',
+        members: { some: { memberId: workspaceMember.id } },
+      },
+    });
+
+    if (!channel) {
+      throw new NotFoundException('Conversation not found');
+    }
+
+    return ConversationMapper.toConversationResponse(channel);
   }
 }

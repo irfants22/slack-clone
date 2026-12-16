@@ -66,7 +66,6 @@ export class ConversationAccessGuard implements CanActivate {
       );
     }
 
-    req.conversation = conversation;
     req.conversationMember = membership;
     return true;
   }

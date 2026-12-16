@@ -70,7 +70,12 @@ export class WorkspaceMemberService {
             });
 
         const defaultChannel = await trx.conversation.findFirst({
-          where: { workspaceId, name: 'general', type: 'channel' },
+          where: {
+            workspaceId,
+            name: 'general',
+            type: 'channel',
+            isDefault: true,
+          },
         });
 
         if (defaultChannel) {

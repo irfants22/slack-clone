@@ -110,7 +110,8 @@ model Conversation {
   topic       String?
   description String?
   type        ConversationType
-  isPrivate   Boolean?         @default(false) @map("is_private")
+  isPrivate   Boolean          @default(false) @map("is_private")
+  isDefault   Boolean          @default(false) @map("is_default")
   dmKey       String?          @map("dm_key")
   createdBy   String           @map("created_by") @db.Uuid
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -122,6 +123,7 @@ model Conversation {
 
   @@unique([workspaceId, dmKey])
   @@unique([workspaceId, name])
+  @@index([workspaceId, type])
   @@map("conversations")
 }
 

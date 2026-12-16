@@ -48,6 +48,7 @@ export class WorkspaceService {
           name: 'general',
           type: 'channel',
           isPrivate: false,
+          isDefault: true,
           createdBy: member.id,
         },
       });

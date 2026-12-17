@@ -12,7 +12,7 @@ import { WORKSPACE_ROLES_KEY } from '../decorators/workspace-roles.decorator';
 import { ACTIVE_MEMBER } from '../constants/member.constant';
 
 @Injectable()
-export class WorkspaceRolesGuard implements CanActivate {
+export class WorkspaceAccessGuard implements CanActivate {
   constructor(
     private reflector: Reflector,
     private prismaService: PrismaService,

@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { ConversationService } from './conversation.service';
 import { JwtAccessGuard } from '../auth/guards/jwt-access.guard';
-import { WorkspaceRolesGuard } from 'src/shared/guards/workspace-roles.guard';
+import { WorkspaceAccessGuard } from 'src/shared/guards/workspace-access.guard';
 import { ApiSuccessResponse } from 'src/shared/decorators/api-success-response.decorator';
 import { ConversationDto } from './dtos/conversation.dto';
 import { CurrentWorkspaceMember } from 'src/shared/decorators/current-workspace-member.decorator';
@@ -33,7 +33,7 @@ import { CurrentConversationMember } from 'src/shared/decorators/current-convers
 
 @ApiTags('Conversation')
 @Controller('api/workspace/:workspaceId')
-@UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+@UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
 export class ConversationController {
   constructor(private conversationService: ConversationService) {}
 

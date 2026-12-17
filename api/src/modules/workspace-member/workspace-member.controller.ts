@@ -18,7 +18,7 @@ import { ApiResponseDto } from 'src/shared/dtos/api-response.dto';
 import { WorkspaceMemberDto } from './dtos/workspace-member.dto';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiSuccessResponse } from 'src/shared/decorators/api-success-response.decorator';
-import { WorkspaceRolesGuard } from 'src/shared/guards/workspace-roles.guard';
+import { WorkspaceAccessGuard } from 'src/shared/guards/workspace-access.guard';
 import { WorkspaceRoles } from 'src/shared/decorators/workspace-roles.decorator';
 import { GetWorkspaceMembersQueryDto } from './dtos/get-workspace-members-query.dto';
 import { CurrentWorkspaceMember } from 'src/shared/decorators/current-workspace-member.decorator';
@@ -39,7 +39,7 @@ export class WorkspaceMemberController {
     status: HttpStatus.CREATED,
     model: WorkspaceMemberDto,
   })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
   @WorkspaceRoles('owner', 'admin')
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -60,7 +60,7 @@ export class WorkspaceMemberController {
     model: WorkspaceMemberDto,
     isArray: true,
   })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
   @Get()
   @HttpCode(HttpStatus.OK)
   async getWorkspaceMembers(
@@ -82,7 +82,7 @@ export class WorkspaceMemberController {
     status: HttpStatus.OK,
     model: WorkspaceMemberDto,
   })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
   @Get('/me')
   @HttpCode(HttpStatus.OK)
   async getWorkspaceMemberProfile(
@@ -101,7 +101,7 @@ export class WorkspaceMemberController {
     status: HttpStatus.OK,
     model: WorkspaceMemberDto,
   })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
   @Patch('/me')
   @HttpCode(HttpStatus.OK)
   async updateWorkspaceMemberProfile(
@@ -121,7 +121,7 @@ export class WorkspaceMemberController {
     status: HttpStatus.OK,
     model: 'string',
   })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
   @Delete('/me')
   @HttpCode(HttpStatus.OK)
   async leaveWorkSpace(
@@ -139,7 +139,7 @@ export class WorkspaceMemberController {
     status: HttpStatus.OK,
     model: WorkspaceMemberDto,
   })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
   @WorkspaceRoles('owner', 'admin')
   @Patch('/:memberId/role')
   @HttpCode(HttpStatus.OK)
@@ -164,7 +164,7 @@ export class WorkspaceMemberController {
     status: HttpStatus.OK,
     model: 'string',
   })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
   @WorkspaceRoles('owner', 'admin')
   @Delete('/:memberId')
   @HttpCode(HttpStatus.OK)

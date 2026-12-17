@@ -21,7 +21,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiSuccessResponse } from 'src/shared/decorators/api-success-response.decorator';
 import { WorkspaceDto } from './dtos/workspace.dto';
 import { UpdateWorkspaceRequestDto } from './dtos/update-workspace-request.dto';
-import { WorkspaceRolesGuard } from 'src/shared/guards/workspace-roles.guard';
+import { WorkspaceAccessGuard } from 'src/shared/guards/workspace-access.guard';
 import { WorkspaceRoles } from 'src/shared/decorators/workspace-roles.decorator';
 
 @ApiTags('Workspace')
@@ -90,7 +90,7 @@ export class WorkspaceController {
     status: HttpStatus.OK,
     model: WorkspaceDto,
   })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
   @WorkspaceRoles('owner', 'admin')
   @Patch('/:workspaceId')
   @HttpCode(HttpStatus.OK)
@@ -110,7 +110,7 @@ export class WorkspaceController {
     status: HttpStatus.OK,
     model: 'string',
   })
-  @UseGuards(JwtAccessGuard, WorkspaceRolesGuard)
+  @UseGuards(JwtAccessGuard, WorkspaceAccessGuard)
   @WorkspaceRoles('owner')
   @Delete('/:workspaceId')
   @HttpCode(HttpStatus.OK)

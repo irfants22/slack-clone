@@ -1,5 +1,7 @@
 import api from "@/lib/axios";
 
+export type WorkspaceRole = "owner" | "admin" | "member";
+
 export interface WorkspaceMemberUser {
   id: string;
   name: string;
@@ -15,7 +17,7 @@ export interface WorkspaceMember {
   workspaceId: string;
   username: string;
   avatarUrl: string | null;
-  role: string;
+  role: WorkspaceRole;
   user: WorkspaceMemberUser;
   joinedAt: string;
   updatedAt: string;
@@ -35,15 +37,20 @@ interface ApiResponse<T> {
   }
 }
 
+interface ApiWorkspaceMemberProfileResponse<T> {
+  data: T;
+}
+
 export const workspaceMemberService = {
-  async getAll(
-    workspaceId: string,
-    params?: GetWorkspaceMembersParams,
-  ): Promise<WorkspaceMember[]> {
+  async getAll(workspaceId: string, params?: GetWorkspaceMembersParams): Promise<WorkspaceMember[]> {
     const response = await api.get<ApiResponse<WorkspaceMember[]>>(
-      `/workspace/${encodeURIComponent(workspaceId)}/members`,
-      { params },
-    );
+      `/workspace/${encodeURIComponent(workspaceId)}/members`, { params });
+
+    return response.data.data;
+  },
+
+  async getMe(workspaceId: string): Promise<WorkspaceMember> {
+    const response = await api.get<ApiWorkspaceMemberProfileResponse<WorkspaceMember>>(`/workspace/${encodeURIComponent(workspaceId)}/members/me`);
 
     return response.data.data;
   },

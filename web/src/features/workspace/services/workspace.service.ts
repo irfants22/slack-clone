@@ -68,4 +68,10 @@ export const workspaceService = {
 
     return response.data.data;
   },
+
+  async delete(workspaceId: string): Promise<string> {
+    const response = await api.delete<ApiResponse<string>>(`/workspaces/${encodeURIComponent(workspaceId)}`);
+
+    return response.data.data;
+  },
 };

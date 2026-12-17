@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import WorkspaceRail from "./workspace-rail";
 import { workspaceService, type WorkspaceDetail } from "../services/workspace.service";
 import WorkspaceSidebar from "./workspace-sidebar";
+import { workspaceMemberService, type WorkspaceMember } from "../services/workspace-member.service";
 
 interface WorkspaceDashboardProps {
   children: ReactNode;
@@ -12,40 +13,60 @@ interface WorkspaceDashboardProps {
 
 const WorkspaceDashboard = ({ children, activeWorkspaceId }: WorkspaceDashboardProps) => {
   const [workspace, setWorkspace] = useState<WorkspaceDetail | null>(null);
+  const [memberProfile, setMemberProfile] = useState<WorkspaceMember | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let isActive = true;
+
     async function fetchWorkspace() {
       try {
         setIsLoading(true);
         setError(null);
+        setWorkspace(null);
+        setMemberProfile(null);
 
-        const data = await workspaceService.getById(activeWorkspaceId);
+        const [workspaceData, profileData] = await Promise.all([
+          workspaceService.getById(activeWorkspaceId),
+          workspaceMemberService.getMe(activeWorkspaceId),
+        ]);
 
-        setWorkspace(data);
+        if (!isActive) return;
+
+        setWorkspace(workspaceData);
+        setMemberProfile(profileData);
       } catch (error) {
+        if (!isActive) return;
+
         console.error("Get workspace detail error:", error);
         setError("Failed to load workspace. Please try again.");
       } finally {
-        setIsLoading(false);
+        if (isActive) {
+          setIsLoading(false);
+        }
       }
     }
 
     fetchWorkspace();
+
+    return () => {
+      isActive = false;
+    };
   }, [activeWorkspaceId]);
 
   if (isLoading) return <div>Loading workspace...</div>;
 
   if (error) return <div>{error}</div>;
 
-  if (!workspace) return <div>Workspace not found.</div>;
+  if (!workspace || !memberProfile) return <div>Workspace not found.</div>;
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
       <WorkspaceRail
         activeWorkspaceId={activeWorkspaceId}
         workspace={workspace}
+        memberProfile={memberProfile}
         onWorkspaceUpdate={setWorkspace}
       />
 

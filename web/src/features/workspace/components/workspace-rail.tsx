@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Settings, ChevronRight } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -11,7 +12,7 @@ import {
   type WorkspaceDetail,
   workspaceService,
 } from "../services/workspace.service";
-import { userService } from "@/features/user/services/user.service";
+import type { WorkspaceMember } from "../services/workspace-member.service";
 import {
   updateWorkspaceSchema,
   type UpdateWorkspaceFormValues,
@@ -20,15 +21,25 @@ import {
 interface WorkspaceRailProps {
   activeWorkspaceId: string;
   workspace: WorkspaceDetail;
+  memberProfile: WorkspaceMember;
   onWorkspaceUpdate: (workspace: WorkspaceDetail) => void;
 }
 
-const WorkspaceRail = ({ activeWorkspaceId, workspace, onWorkspaceUpdate }: WorkspaceRailProps) => {
+const WorkspaceRail = ({
+  activeWorkspaceId,
+  workspace,
+  memberProfile,
+  onWorkspaceUpdate,
+}: WorkspaceRailProps) => {
+  const router = useRouter();
+
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isRenameModalOpen, setIsRenameModalOpen] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const settingsRef = useRef<HTMLDivElement>(null);
 
@@ -47,20 +58,6 @@ const WorkspaceRail = ({ activeWorkspaceId, workspace, onWorkspaceUpdate }: Work
   }, []);
 
   useEffect(() => {
-    async function fetchCurrentUser() {
-      try {
-        const user = await userService.getCurrentUser();
-
-        setCurrentUserId(user.id);
-      } catch (error) {
-        console.error("Get current user error:", error);
-      }
-    }
-
-    fetchCurrentUser();
-  }, []);
-
-  useEffect(() => {
     if (!isSettingsOpen) return;
 
     function handleClickOutside(event: PointerEvent) {
@@ -76,9 +73,15 @@ const WorkspaceRail = ({ activeWorkspaceId, workspace, onWorkspaceUpdate }: Work
     };
   }, [isSettingsOpen]);
 
-  const isOwner = workspace.ownerId === currentUserId;
+  const canUpdateWorkspace = memberProfile.role === "owner" || memberProfile.role === "admin";
+  const canDeleteWorkspace = memberProfile.role === "owner";
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<UpdateWorkspaceFormValues>({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<UpdateWorkspaceFormValues>({
     resolver: zodResolver(updateWorkspaceSchema),
     defaultValues: {
       name: workspace.name,
@@ -120,6 +123,39 @@ const WorkspaceRail = ({ activeWorkspaceId, workspace, onWorkspaceUpdate }: Work
     }
   };
 
+  const handleDeleteWorkspace = async () => {
+    try {
+      setIsDeleting(true);
+      setDeleteError("");
+
+      await workspaceService.delete(activeWorkspaceId);
+
+      router.push("/workspaces");
+    } catch (error) {
+      console.error("Delete workspace error:", error);
+
+      if (axios.isAxiosError(error)) {
+        const errors = error.response?.data?.errors;
+
+        if (Array.isArray(errors) && errors.length > 0) {
+          setDeleteError(errors[0]);
+          return;
+        }
+
+        const message = error.response?.data?.message;
+
+        if (typeof message === "string") {
+          setDeleteError(message);
+          return;
+        }
+      }
+
+      setDeleteError("Unable to delete workspace. Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <aside className="flex h-full w-16 shrink-0 flex-col items-center gap-3 bg-[#1A1D21] py-4 text-white">
       <Link
@@ -148,7 +184,7 @@ const WorkspaceRail = ({ activeWorkspaceId, workspace, onWorkspaceUpdate }: Work
         })}
       </div>
 
-      {isOwner && (
+      {canUpdateWorkspace && (
         <div ref={settingsRef} className="relative mt-auto">
           <button
             type="button"
@@ -187,6 +223,20 @@ const WorkspaceRail = ({ activeWorkspaceId, workspace, onWorkspaceUpdate }: Work
                   </div>
                 </div>
               </div>
+
+              {canDeleteWorkspace && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSettingsOpen(false);
+                    setDeleteError("");
+                    setIsDeleteModalOpen(true);
+                  }}
+                  className="w-full px-4 py-3 text-left text-sm text-red-400 hover:bg-white/10"
+                >
+                  Delete workspace
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -245,6 +295,41 @@ const WorkspaceRail = ({ activeWorkspaceId, workspace, onWorkspaceUpdate }: Work
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {isDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 text-gray-900 shadow-xl">
+            <h2 className="text-lg font-semibold">Delete workspace</h2>
+
+            <p className="mt-2 text-sm text-gray-600">
+              Are you sure you want to delete{" "}
+              <span className="font-semibold">{workspace.name}</span>? This action cannot be undone.
+            </p>
+
+            {deleteError && <p className="mt-4 text-sm text-red-600">{deleteError}</p>}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setIsDeleteModalOpen(false)}
+                className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDeleteWorkspace}
+                disabled={isDeleting}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isDeleting ? "Deleting..." : "Delete workspace"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </aside>

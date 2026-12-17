@@ -14,6 +14,7 @@ import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
 import { CONVERSATION_TYPES_KEY } from '../decorators/conversation-types.decorator';
 import { ALLOW_NON_MEMBER_KEY } from '../decorators/allow-non-member.decorator';
 import { CONVERSATION_ROLES_KEY } from '../decorators/conversation-roles.decorator';
+import { WORKSPACE_ADMIN_OVERRIDE_KEY } from '../decorators/workspace-admin-override.decorator';
 
 @Injectable()
 export class ConversationAccessGuard implements CanActivate {
@@ -52,17 +53,28 @@ export class ConversationAccessGuard implements CanActivate {
     const isPublicChannel =
       conversation.type === 'channel' && !conversation.isPrivate;
     const allowNonMember = read<boolean>(ALLOW_NON_MEMBER_KEY);
-    if (!membership && !(allowNonMember && isPublicChannel)) {
+
+    const workspaceAdminOverride =
+      read<boolean>(WORKSPACE_ADMIN_OVERRIDE_KEY) === true &&
+      isPublicChannel &&
+      (workspaceMember.role === 'owner' || workspaceMember.role === 'admin');
+
+    if (
+      !membership &&
+      !workspaceAdminOverride &&
+      !(allowNonMember && isPublicChannel)
+    ) {
       throw new NotFoundException('Conversation not found');
     }
 
     const allowedRoles = read<ConversationRole[]>(CONVERSATION_ROLES_KEY);
     if (
       allowedRoles?.length &&
+      !workspaceAdminOverride &&
       (!membership || !allowedRoles.includes(membership.role))
     ) {
       throw new ForbiddenException(
-        'You do not have permission in this conversation',
+        'You do not have permission to perform this action',
       );
     }
 

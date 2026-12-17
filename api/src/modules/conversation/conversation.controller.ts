@@ -4,10 +4,9 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
+  Patch,
   Post,
   Query,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ConversationService } from './conversation.service';
@@ -30,6 +29,9 @@ import { GetChannelsQueryDto } from './dtos/get-channels-query.dto';
 import { AllowNonMember } from 'src/shared/decorators/allow-non-member.decorator';
 import { CurrentConversation } from 'src/shared/decorators/current-conversation.decorator';
 import { CurrentConversationMember } from 'src/shared/decorators/current-conversation-member.decorator';
+import { ConversationRoles } from 'src/shared/decorators/conversation-roles.decorator';
+import { UpdateChannelRequestDto } from './dtos/update-channel-request.dto';
+import { WorkspaceAdminOverride } from 'src/shared/decorators/workspace-admin-override.decorator';
 
 @ApiTags('Conversation')
 @Controller('api/workspace/:workspaceId')
@@ -100,6 +102,33 @@ export class ConversationController {
     const result = await this.conversationService.getChannel(
       conversation,
       membership,
+    );
+    return { data: result };
+  }
+
+  @ApiOperation({
+    summary: 'Update Channel',
+    description: 'All roles',
+  })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: ConversationDto,
+  })
+  @UseGuards(ConversationAccessGuard)
+  @ConversationTypes('channel')
+  @ConversationRoles('admin')
+  @WorkspaceAdminOverride()
+  @Patch('/channels/:conversationId')
+  @HttpCode(HttpStatus.OK)
+  async updateChannel(
+    @CurrentConversation() conversation: Conversation,
+    @CurrentConversationMember() membership: ConversationMember | null,
+    @Body() dto: UpdateChannelRequestDto,
+  ): Promise<ApiResponseDto<ConversationDto>> {
+    const result = await this.conversationService.updateChannel(
+      conversation,
+      membership,
+      dto,
     );
     return { data: result };
   }

@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -14,6 +16,7 @@ import {
 import ConversationMapper from './mappers/conversation.mapper';
 import { CreateChannelRequestDto } from './dtos/create-channel-request.dto';
 import { GetChannelsQueryDto } from './dtos/get-channels-query.dto';
+import { UpdateChannelRequestDto } from './dtos/update-channel-request.dto';
 
 @Injectable()
 export class ConversationService {
@@ -89,5 +92,54 @@ export class ConversationService {
       ...ConversationMapper.toConversationResponse(conversation, totalMembers),
       isMember: membership !== null,
     };
+  }
+
+  async updateChannel(
+    conversation: Conversation,
+    membership: ConversationMember | null,
+    dto: UpdateChannelRequestDto,
+  ): Promise<ConversationDto> {
+    const { name, topic, description, isPrivate } = dto;
+
+    if (
+      [name, topic, description, isPrivate].every((val) => val === undefined)
+    ) {
+      throw new BadRequestException(
+        'At least one field must be provided to update',
+      );
+    }
+
+    if (
+      isPrivate !== undefined &&
+      isPrivate !== conversation.isPrivate &&
+      membership?.role !== 'admin'
+    ) {
+      throw new ForbiddenException(
+        'Only a channel admin can change channel privacy',
+      );
+    }
+
+    if (conversation.isDefault && isPrivate === true) {
+      throw new BadRequestException(
+        'The default channel cannot be made private',
+      );
+    }
+
+    try {
+      const channel = await this.prismaService.conversation.update({
+        where: { id: conversation.id },
+        data: { name, topic, description, isPrivate },
+      });
+
+      return ConversationMapper.toConversationResponse(channel);
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        throw new ConflictException('Channel name is already in use');
+      }
+      throw e;
+    }
   }
 }

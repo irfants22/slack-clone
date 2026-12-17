@@ -1,10 +1,10 @@
 import { Conversation } from 'src/generated/prisma/client';
 import { ConversationDto } from '../dtos/conversation.dto';
-import { WorkspaceMapper } from 'src/modules/workspace/mappers/workspace.mapper';
 
 export default class ConversationMapper {
   public static toConversationResponse(
     conversation: Conversation,
+    totalMembers: number = 0,
   ): ConversationDto {
     return {
       id: conversation.id,
@@ -17,6 +17,7 @@ export default class ConversationMapper {
       dmKey: conversation.dmKey,
       createdAt: conversation.createdAt,
       updatedAt: conversation.updatedAt,
+      ...(totalMembers > 0 ? { _count: { members: totalMembers } } : {}),
     };
   }
 }

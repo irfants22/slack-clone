@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -15,13 +16,20 @@ import { WorkspaceRolesGuard } from 'src/shared/guards/workspace-roles.guard';
 import { ApiSuccessResponse } from 'src/shared/decorators/api-success-response.decorator';
 import { ConversationDto } from './dtos/conversation.dto';
 import { CurrentWorkspaceMember } from 'src/shared/decorators/current-workspace-member.decorator';
-import { type WorkspaceMember } from 'src/generated/prisma/client';
+import type {
+  Conversation,
+  ConversationMember,
+  WorkspaceMember,
+} from 'src/generated/prisma/client';
 import { ApiResponseDto } from 'src/shared/dtos/api-response.dto';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CreateChannelRequestDto } from './dtos/create-channel-request.dto';
 import { ConversationAccessGuard } from 'src/shared/guards/conversation-access.guard';
 import { ConversationTypes } from 'src/shared/decorators/conversation-types.decorator';
-import { type Request } from 'express';
+import { GetChannelsQueryDto } from './dtos/get-channels-query.dto';
+import { AllowNonMember } from 'src/shared/decorators/allow-non-member.decorator';
+import { CurrentConversation } from 'src/shared/decorators/current-conversation.decorator';
+import { CurrentConversationMember } from 'src/shared/decorators/current-conversation-member.decorator';
 
 @ApiTags('Conversation')
 @Controller('api/workspace/:workspaceId')
@@ -36,6 +44,7 @@ export class ConversationController {
   @ApiSuccessResponse({
     status: HttpStatus.CREATED,
     model: ConversationDto,
+    isArray: true,
   })
   @Post('/channels')
   @HttpCode(HttpStatus.CREATED)
@@ -61,9 +70,13 @@ export class ConversationController {
   @Get('/channels')
   @HttpCode(HttpStatus.OK)
   async getChannels(
+    @Query() query: GetChannelsQueryDto,
     @CurrentWorkspaceMember() workspaceMember: WorkspaceMember,
   ): Promise<ApiResponseDto<ConversationDto[]>> {
-    const result = await this.conversationService.getChannels(workspaceMember);
+    const result = await this.conversationService.getChannels(
+      query,
+      workspaceMember,
+    );
     return { data: result };
   }
 
@@ -77,15 +90,16 @@ export class ConversationController {
   })
   @UseGuards(ConversationAccessGuard)
   @ConversationTypes('channel')
+  @AllowNonMember()
   @Get('/channels/:conversationId')
   @HttpCode(HttpStatus.OK)
   async getChannel(
-    @Param('conversationId') conversationId: string,
-    @CurrentWorkspaceMember() workspaceMember: WorkspaceMember,
+    @CurrentConversation() conversation: Conversation,
+    @CurrentConversationMember() membership: ConversationMember | null,
   ): Promise<ApiResponseDto<ConversationDto>> {
     const result = await this.conversationService.getChannel(
-      conversationId,
-      workspaceMember,
+      conversation,
+      membership,
     );
     return { data: result };
   }

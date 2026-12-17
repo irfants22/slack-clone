@@ -7,11 +7,13 @@ import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
 import { ConversationDto } from './dtos/conversation.dto';
 import {
   Conversation,
+  ConversationMember,
   Prisma,
   WorkspaceMember,
 } from 'src/generated/prisma/client';
 import ConversationMapper from './mappers/conversation.mapper';
 import { CreateChannelRequestDto } from './dtos/create-channel-request.dto';
+import { GetChannelsQueryDto } from './dtos/get-channels-query.dto';
 
 @Injectable()
 export class ConversationService {
@@ -48,33 +50,44 @@ export class ConversationService {
   }
 
   async getChannels(
+    query: GetChannelsQueryDto,
     workspaceMember: WorkspaceMember,
   ): Promise<ConversationDto[]> {
+    const { search, joined } = query;
+
+    const isMine = { members: { some: { memberId: workspaceMember.id } } };
+
     const channels = await this.prismaService.conversation.findMany({
       where: {
-        members: { some: { memberId: workspaceMember.id } },
+        type: 'channel',
+        workspaceId: workspaceMember.workspaceId,
+        ...(search ? { name: { contains: search, mode: 'insensitive' } } : {}),
+        ...(joined ? isMine : { OR: [{ isPrivate: false }, isMine] }),
+      },
+      orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
+      include: {
+        _count: { select: { members: true } },
+        members: { where: { memberId: workspaceMember.id }, take: 1 },
       },
     });
 
-    return channels.map((ch) => ConversationMapper.toConversationResponse(ch));
+    return channels.map((ch) => ({
+      ...ConversationMapper.toConversationResponse(ch, ch._count.members),
+      isMember: ch.members.length > 0,
+    }));
   }
 
   async getChannel(
-    conversationId: string,
-    workspaceMember: WorkspaceMember,
+    conversation: Conversation,
+    membership: ConversationMember | null,
   ): Promise<ConversationDto> {
-    const channel = await this.prismaService.conversation.findFirst({
-      where: {
-        id: conversationId,
-        type: 'channel',
-        members: { some: { memberId: workspaceMember.id } },
-      },
+    const totalMembers = await this.prismaService.conversationMember.count({
+      where: { conversationId: conversation.id },
     });
 
-    if (!channel) {
-      throw new NotFoundException('Conversation not found');
-    }
-
-    return ConversationMapper.toConversationResponse(channel);
+    return {
+      ...ConversationMapper.toConversationResponse(conversation, totalMembers),
+      isMember: membership !== null,
+    };
   }
 }

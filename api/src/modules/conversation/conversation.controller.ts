@@ -108,7 +108,7 @@ export class ConversationController {
 
   @ApiOperation({
     summary: 'Update Channel',
-    description: 'All roles',
+    description: 'Admin',
   })
   @ApiSuccessResponse({
     status: HttpStatus.OK,
@@ -129,6 +129,32 @@ export class ConversationController {
       conversation,
       membership,
       dto,
+    );
+    return { data: result };
+  }
+
+  @ApiOperation({
+    summary: 'Join Channel',
+    description: 'All roles',
+  })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: ConversationDto,
+  })
+  @UseGuards(ConversationAccessGuard)
+  @ConversationTypes('channel')
+  @AllowNonMember()
+  @Post('/channels/:conversationId/join')
+  @HttpCode(HttpStatus.OK)
+  async joinChannel(
+    @CurrentConversation() conversation: Conversation,
+    @CurrentConversationMember() membership: ConversationMember | null,
+    @CurrentWorkspaceMember() workspaceMember: WorkspaceMember,
+  ): Promise<ApiResponseDto<ConversationDto>> {
+    const result = await this.conversationService.joinChannel(
+      conversation,
+      membership,
+      workspaceMember,
     );
     return { data: result };
   }

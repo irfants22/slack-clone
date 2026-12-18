@@ -3,7 +3,6 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
 import { ConversationDto } from './dtos/conversation.dto';
@@ -141,5 +140,39 @@ export class ConversationService {
       }
       throw e;
     }
+  }
+
+  async joinChannel(
+    conversation: Conversation,
+    membership: ConversationMember | null,
+    workspaceMember: WorkspaceMember,
+  ): Promise<ConversationDto> {
+    if (membership !== null) {
+      throw new ConflictException('You have joined this channel');
+    }
+
+    await this.prismaService.conversationMember.upsert({
+      where: {
+        conversationId_memberId: {
+          conversationId: conversation.id,
+          memberId: workspaceMember.id,
+        },
+      },
+      create: {
+        conversationId: conversation.id,
+        memberId: workspaceMember.id,
+        role: 'member',
+      },
+      update: {},
+    });
+
+    const totalMembers = await this.prismaService.conversationMember.count({
+      where: { conversationId: conversation.id },
+    });
+
+    return ConversationMapper.toConversationResponse(
+      conversation,
+      totalMembers,
+    );
   }
 }

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -134,7 +135,7 @@ export class ConversationController {
   }
 
   @ApiOperation({
-    summary: 'Join Channel',
+    summary: 'Join the Channel',
     description: 'All roles',
   })
   @ApiSuccessResponse({
@@ -157,5 +158,26 @@ export class ConversationController {
       workspaceMember,
     );
     return { data: result };
+  }
+
+  @ApiOperation({
+    summary: 'Leave the Channel',
+    description: 'All roles',
+  })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    model: 'string',
+  })
+  @UseGuards(ConversationAccessGuard)
+  @ConversationTypes('channel')
+  @AllowNonMember()
+  @Delete('/channels/:conversationId/join')
+  @HttpCode(HttpStatus.OK)
+  async leaveChannel(
+    @CurrentConversation() conversation: Conversation,
+    @CurrentConversationMember() membership: ConversationMember | null,
+  ): Promise<ApiResponseDto<string>> {
+    await this.conversationService.leaveChannel(conversation, membership);
+    return { data: 'OK' };
   }
 }

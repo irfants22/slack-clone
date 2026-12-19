@@ -175,4 +175,35 @@ export class ConversationService {
       totalMembers,
     );
   }
+
+  async leaveChannel(
+    conversation: Conversation,
+    membership: ConversationMember | null,
+  ): Promise<void> {
+    if (membership === null) {
+      throw new ForbiddenException('You are not a member of this channel');
+    }
+
+    await this.prismaService.$transaction(async (trx) => {
+      await trx.$queryRaw`
+      SELECT id FROM conversations WHERE id = ${conversation.id} FOR UPDATE
+      `;
+
+      if (membership.role === 'admin') {
+        const totalAdmin = await trx.conversationMember.count({
+          where: { conversationId: conversation.id, role: 'admin' },
+        });
+
+        if (totalAdmin === 1) {
+          throw new BadRequestException(
+            'A channel requires at least 1 admin. Promote another member before leaving',
+          );
+        }
+      }
+
+      await trx.conversationMember.deleteMany({
+        where: { id: membership.id },
+      });
+    });
+  }
 }

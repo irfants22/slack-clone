@@ -3,32 +3,46 @@
 import { useEffect, useState } from "react";
 import { Search, Users } from "lucide-react";
 import Image from "next/image";
+
 import { workspaceMemberService, type WorkspaceMember } from "../services/workspace-member.service";
-import { userService, type CurrentUser } from "@/features/user/services/user.service";
+import { getApiError } from "@/lib/utils/get-api-error";
 
 interface WorkspaceMembersPageProps {
   workspaceId: string;
 }
 
 const WorkspaceMembersPage = ({ workspaceId }: WorkspaceMembersPageProps) => {
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [memberProfile, setMemberProfile] = useState<WorkspaceMember | null>(null);
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchCurrentUser = async () => {
+    let isActive = true;
+
+    const fetchMemberProfile = async () => {
       try {
-        const data = await userService.getCurrentUser();
-        setCurrentUser(data);
+        setMemberProfile(null);
+
+        const data = await workspaceMemberService.getMe(workspaceId);
+
+        if (isActive) {
+          setMemberProfile(data);
+        }
       } catch (error) {
-        console.error("Get current user error:", error);
+        if (!isActive) return;
+
+        console.error("Get workspace member profile error:", error);
       }
     };
 
-    fetchCurrentUser();
-  }, []);
+    fetchMemberProfile();
+    
+    return () => {
+      isActive = false;
+    };
+  }, [workspaceId]);
 
   useEffect(() => {
     let isActive = true;
@@ -49,7 +63,7 @@ const WorkspaceMembersPage = ({ workspaceId }: WorkspaceMembersPageProps) => {
         console.error("Get workspace members error:", error);
 
         if (isActive) {
-          setError("Failed to load members. Please try again.");
+          setError(getApiError(error, "Failed to load members. Please try again."));
         }
       } finally {
         if (isActive) {
@@ -148,7 +162,7 @@ const WorkspaceMembersPage = ({ workspaceId }: WorkspaceMembersPageProps) => {
                 <div className="p-3">
                   <p className="truncate text-sm font-semibold">
                     {member.user.name}
-                    {currentUser?.id === member.user.id && " (You)"}
+                    {memberProfile?.user.id === member.user.id && " (You)"}
                   </p>
                 </div>
               </div>

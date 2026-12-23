@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+
 import { authService } from "../services/auth.service";
-import { getAuthError } from "../utils/get-auth-error";
+import { getApiError } from "@/lib/utils/get-api-error";
 
 const LogoutButton = () => {
   const router = useRouter();
@@ -21,8 +22,8 @@ const LogoutButton = () => {
 
       router.replace("/login");
       router.refresh();
-    } catch (err) {
-      setError(getAuthError(err, "Unable to log out"));
+    } catch (error) {
+      setError(getApiError(error, "Unable to log out"));
     } finally {
       setIsLoading(false);
     }

@@ -2,16 +2,15 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import {
-  CreateWorkspaceFormValues,
-  createWorkspaceSchema,
-} from "../schemas/create-workspace.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { workspaceService } from "../services/workspace.service";
-import axios from "axios";
+
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+
+import { type CreateWorkspaceFormValues, createWorkspaceSchema } from "../schemas/create-workspace.schema";
+import { workspaceService } from "../services/workspace.service";
+import { getApiError } from "@/lib/utils/get-api-error";
 
 interface CreateWorkspaceFormProps {
   onCreated: () => void;
@@ -42,17 +41,7 @@ const CreateWorkspaceForm = ({ onCreated, onCancel }: CreateWorkspaceFormProps) 
 
       onCreated();
     } catch (error) {
-      if (axios.isAxiosError<{ message?: string; errors?: string | string[] }>(error)) {
-        const data = error.response?.data;
-
-        if (Array.isArray(data?.errors)) {
-          setServerError(data.errors.join(", "));
-        } else {
-          setServerError(data?.message ?? "Unable to create workspace. Please try again.");
-        }
-      } else {
-        setServerError("Something went wrong. Please try again.");
-      }
+      setServerError(getApiError(error, "Unable to create workspace. Please try again."));
     }
   };
 

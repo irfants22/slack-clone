@@ -29,7 +29,7 @@ const WorkspaceSidebar = ({ workspaceId, workspaceName }: WorkspaceSidebarProps)
 
         <div className="flex items-center gap-2 rounded-md py-2 mb-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-gray-200">
           <MessagesCircle className="h-4 w-4" />
-          <span>Direct messsages</span>
+          <span>Direct messages</span>
         </div>
       </div>
     </aside>

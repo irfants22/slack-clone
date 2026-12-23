@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+
 import WorkspaceRail from "./workspace-rail";
 import { workspaceService, type WorkspaceDetail } from "../services/workspace.service";
 import WorkspaceSidebar from "./workspace-sidebar";
 import { workspaceMemberService, type WorkspaceMember } from "../services/workspace-member.service";
+import { getApiError } from "@/lib/utils/get-api-error";
 
 interface WorkspaceDashboardProps {
   children: ReactNode;
@@ -40,7 +42,7 @@ const WorkspaceDashboard = ({ children, activeWorkspaceId }: WorkspaceDashboardP
         if (!isActive) return;
 
         console.error("Get workspace detail error:", error);
-        setError("Failed to load workspace. Please try again.");
+        setError(getApiError(error, "Failed to load workspace. Please try again."));
       } finally {
         if (isActive) {
           setIsLoading(false);

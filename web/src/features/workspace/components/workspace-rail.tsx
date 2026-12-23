@@ -6,17 +6,11 @@ import Link from "next/link";
 import { Settings, ChevronRight } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import axios from "axios";
-import {
-  type Workspace,
-  type WorkspaceDetail,
-  workspaceService,
-} from "../services/workspace.service";
+
+import { type Workspace, type WorkspaceDetail, workspaceService } from "../services/workspace.service";
 import type { WorkspaceMember } from "../services/workspace-member.service";
-import {
-  updateWorkspaceSchema,
-  type UpdateWorkspaceFormValues,
-} from "../schemas/update-workspace.schema";
+import { updateWorkspaceSchema, type UpdateWorkspaceFormValues } from "../schemas/update-workspace.schema";
+import { getApiError } from "@/lib/utils/get-api-error";
 
 interface WorkspaceRailProps {
   activeWorkspaceId: string;
@@ -110,16 +104,7 @@ const WorkspaceRail = ({
     } catch (error) {
       console.error("Update workspace error:", error);
 
-      if (axios.isAxiosError(error)) {
-        const errors = error.response?.data?.errors;
-
-        if (Array.isArray(errors) && errors.length > 0) {
-          setSubmitError(errors[0]);
-          return;
-        }
-      }
-
-      setSubmitError("Unable to update workspace name. Please try again.");
+      setSubmitError(getApiError(error, "Unable to update workspace name. Please try again."));
     }
   };
 
@@ -134,23 +119,7 @@ const WorkspaceRail = ({
     } catch (error) {
       console.error("Delete workspace error:", error);
 
-      if (axios.isAxiosError(error)) {
-        const errors = error.response?.data?.errors;
-
-        if (Array.isArray(errors) && errors.length > 0) {
-          setDeleteError(errors[0]);
-          return;
-        }
-
-        const message = error.response?.data?.message;
-
-        if (typeof message === "string") {
-          setDeleteError(message);
-          return;
-        }
-      }
-
-      setDeleteError("Unable to delete workspace. Please try again.");
+      setDeleteError(getApiError(error, "Unable to delete workspace. Please try again."));
     } finally {
       setIsDeleting(false);
     }

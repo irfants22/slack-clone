@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 
 import { loginSchema, type LoginFormValues } from "../schemas/login.schema";
 import { authService } from "../services/auth.service";
-import { getAuthError } from "../utils/get-auth-error";
+import { getApiError } from "@/lib/utils/get-api-error";
 
 const LoginForm = () => {
   const router = useRouter();
@@ -41,7 +41,7 @@ const LoginForm = () => {
       router.replace("/workspaces");
       router.refresh();
     } catch (error) {
-      setServerError(getAuthError(error, "Unable to sign in"));
+      setServerError(getApiError(error, "Unable to sign in"));
     }
   };
 

@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { workspaceService, type Workspace } from "../services/workspace.service";
 import { useRouter } from "next/navigation";
-import axios from "axios";
+
 import { Button } from "@/components/ui/button";
+
+import { workspaceService, type Workspace } from "../services/workspace.service";
 import CreateWorkspaceForm from "./create-workspace-form";
+import { getApiError } from "@/lib/utils/get-api-error";
 
 const WorkspaceSelection = () => {
   const router = useRouter();
@@ -15,30 +17,55 @@ const WorkspaceSelection = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchWorkspaces = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const data = await workspaceService.getAll();
-      setWorkspaces(data);
-    } catch (error) {
-      if (axios.isAxiosError<{ message?: string }>(error)) {
-        setError(error.response?.data?.message ?? "Failed to load workspaces.");
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
-    } finally {
-      setIsLoading(false);
-    }
+  const fetchWorkspaces = useCallback(() => {
+    return workspaceService.getAll();
   }, []);
 
   useEffect(() => {
-    void fetchWorkspaces();
+    let isActive = true;
+
+    fetchWorkspaces()
+      .then((data) => {
+        if (isActive) {
+          setWorkspaces(data);
+        }
+      })
+      .catch((error) => {
+        if (isActive) {
+          setError(getApiError(error, "Failed to load workspaces."));
+        }
+      })
+      .finally(() => {
+        if (isActive) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isActive = false;
+    };
   }, [fetchWorkspaces]);
 
   const handleSelectWorkspace = (workspaceId: string) => {
     router.push(`/workspaces/${workspaceId}`);
+  };
+
+  const refreshWorkspaces = async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const data = await fetchWorkspaces();
+      setWorkspaces(data);
+    } catch (error) {
+      setError(getApiError(error, "Failed to load workspaces."));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRetry = () => {
+    void refreshWorkspaces();
   };
 
   return (
@@ -64,7 +91,7 @@ const WorkspaceSelection = () => {
           <CreateWorkspaceForm
             onCreated={() => {
               setShowCreateForm(false);
-              void fetchWorkspaces();
+              void refreshWorkspaces();
             }}
             onCancel={() => setShowCreateForm(false)}
           />
@@ -77,7 +104,7 @@ const WorkspaceSelection = () => {
             <p role="alert" className="text-sm text-red-600">
               {error}
             </p>
-            <Button variant="outline" onClick={fetchWorkspaces}>
+            <Button variant="outline" onClick={handleRetry}>
               Try again
             </Button>
           </div>

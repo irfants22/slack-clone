@@ -1,13 +1,7 @@
-interface WorkspaceDetailPageProps {
-  workspaceId: string;
-}
-
-const WorkspaceDetailPage = ({ workspaceId }: WorkspaceDetailPageProps) => {
+const WorkspaceDetailPage = () => {
   return (
     <div>
       <h1>Workspace Dashboard</h1>
-
-      <p>Workspace ID: {workspaceId}</p>
     </div>
   );
 };

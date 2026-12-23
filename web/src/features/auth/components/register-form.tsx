@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 
 import { registerSchema, type RegisterFormValues } from "../schemas/register.schema";
 import { authService } from "../services/auth.service";
-import { getAuthError } from "../utils/get-auth-error";
+import { getApiError } from "@/lib/utils/get-api-error";
 
 const RegisterForm = () => {
   const router = useRouter();
@@ -38,7 +38,7 @@ const RegisterForm = () => {
 
       router.push("/login?registered=1");
     } catch (error) {
-      setServerError(getAuthError(error));
+      setServerError(getApiError(error, "Unable to sign up"));
     }
   };
 
